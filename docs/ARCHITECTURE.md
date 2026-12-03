@@ -83,8 +83,9 @@ Every minute (when `ENABLE_AUTO_PUBLISH=true` **and** the scheduler is enabled i
 
 1. every `approved` plan is rendered (one at a time);
 2. every `ready` plan whose `scheduledAt` is in the past is published, as long as
-   * the current local hour is one of the configured posting hours, and
-   * the number of Shorts already published that local day is below the daily limit.
+   * the current local hour is one of the configured posting hours,
+   * the number of Shorts already published that local day is below the daily limit, and
+   * no other Short (published or still waiting) was scheduled within `minGapMinutes`.
 
 Times are evaluated in the configured IANA time zone (`lib/schedule.ts`, pure functions).
 

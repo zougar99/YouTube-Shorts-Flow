@@ -5,6 +5,9 @@ import { formatBytes } from "./format";
 import { appendActivity, appendPlanLog, getPlan, planWorkDir, updatePlan } from "./store";
 import { findFontFile, getTools, runProcess } from "./tools";
 import type { ClipPlan, LogLevel, PlanStatus } from "./types";
+
+export const DEMO_PLAN_ERROR =
+  "This is a sample plan. Create a real plan in the Studio to render or publish.";
 import { googleErrorMessage, uploadClip } from "./youtube";
 
 /**
@@ -379,6 +382,7 @@ async function cutClip(plan: ClipPlan, sourceFile: string, workDir: string): Pro
 async function prepareCore(id: string): Promise<void> {
   const plan = await getPlan(id);
   if (!plan) throw new Error("Plan not found");
+  if (plan.demo) throw new Error(DEMO_PLAN_ERROR);
   if (!plan.rightsConfirmed) {
     throw new Error("Rights confirmation is required before processing");
   }
@@ -393,6 +397,8 @@ async function prepareCore(id: string): Promise<void> {
     const sourceFile = await downloadSource(plan, workDir);
     await cutClip(plan, sourceFile, workDir);
   } catch (error) {
+    // Partial downloads are useless and would be re-downloaded on retry.
+    await fs.rm(workDir, { recursive: true, force: true }).catch(() => undefined);
     await fail(id, error);
   }
 }
@@ -400,6 +406,7 @@ async function prepareCore(id: string): Promise<void> {
 async function publishCore(id: string): Promise<void> {
   const plan = await getPlan(id);
   if (!plan) throw new Error("Plan not found");
+  if (plan.demo) throw new Error(DEMO_PLAN_ERROR);
   if (!plan.rightsConfirmed) {
     throw new Error("Rights confirmation is required before publishing");
   }

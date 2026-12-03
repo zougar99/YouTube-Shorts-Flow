@@ -1,6 +1,6 @@
 import { env } from "./env";
 import { isRunning, preparePlan, publishPlan } from "./pipeline";
-import { isWithinPostHours, localDayKey, publishedCountForDay } from "./schedule";
+import { isTooClose, isWithinPostHours, localDayKey, publishedCountForDay } from "./schedule";
 import { getPlan, getSettings, listPlans } from "./store";
 import type { ClipPlan } from "./types";
 
@@ -88,11 +88,13 @@ export async function tick(): Promise<TickResult> {
       return { ...result, skipped: "scheduler-disabled" };
     }
 
-    const { timezone, dailyPostLimit, postHours } = settings.scheduler;
+    const { timezone, dailyPostLimit, postHours, minGapMinutes } = settings.scheduler;
 
     // 1) Render approved plans.
     const initial = await listPlans();
-    const toPrepare = initial.filter((plan) => plan.status === "approved").sort(bySchedule);
+    const toPrepare = initial
+      .filter((plan) => plan.status === "approved" && !plan.demo)
+      .sort(bySchedule);
     for (const plan of toPrepare) {
       if (isRunning(plan.id)) continue;
       await preparePlan(plan.id);
@@ -102,11 +104,31 @@ export async function tick(): Promise<TickResult> {
     // 2) Publish what is due.
     const now = new Date();
     const plans = await listPlans();
-    let postedToday = publishedCountForDay(plans, localDayKey(now, timezone), timezone);
+    const today = localDayKey(now, timezone);
+    let postedToday = publishedCountForDay(plans, today, timezone);
+    // Moments already taken today by published Shorts or by other plans that
+    // are still waiting: a new upload must not land closer than the gap.
+    const lastPost = (plan: ClipPlan): Date | null => {
+      const stamp = plan.published?.publishedAt ?? plan.scheduledAt;
+      return stamp ? new Date(stamp) : null;
+    };
+    const taken = plans
+      .filter(
+        (plan) =>
+          plan.status !== "failed" &&
+          !plan.demo &&
+          (plan.published
+            ? localDayKey(new Date(plan.published.publishedAt), timezone) === today
+            : plan.status === "ready" && plan.scheduledAt !== null),
+      )
+      .map(lastPost)
+      .filter((value): value is Date => value !== null);
+
     const due = plans
       .filter(
         (plan) =>
           plan.status === "ready" &&
+          !plan.demo &&
           plan.scheduledAt !== null &&
           new Date(plan.scheduledAt).getTime() <= now.getTime(),
       )
@@ -122,10 +144,16 @@ export async function tick(): Promise<TickResult> {
         continue;
       }
       if (isRunning(plan.id)) continue;
+      const scheduledAt = new Date(plan.scheduledAt as string);
+      if (isTooClose(now, taken, minGapMinutes, scheduledAt)) {
+        result.deferred.push({ id: plan.id, reason: "min-gap" });
+        continue;
+      }
       await publishPlan(plan.id);
       const updated = await getPlan(plan.id);
       if (updated?.published) {
         postedToday += 1;
+        taken.push(new Date(updated.published.publishedAt));
         result.published.push(plan.id);
       } else {
         result.deferred.push({ id: plan.id, reason: "publish-failed" });

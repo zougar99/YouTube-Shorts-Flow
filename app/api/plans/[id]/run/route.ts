@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isRunning, outputExists, runPlan } from "@/lib/pipeline";
+import { DEMO_PLAN_ERROR, isRunning, outputExists, runPlan } from "@/lib/pipeline";
 import { getPlan, updatePlan } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +30,9 @@ export async function POST(request: NextRequest, context: Context) {
 
   const plan = await getPlan(id);
   if (!plan) return NextResponse.json({ error: "Plan not found" }, { status: 404 });
+  if (plan.demo) {
+    return NextResponse.json({ error: DEMO_PLAN_ERROR }, { status: 400 });
+  }
   if (!plan.rightsConfirmed) {
     return NextResponse.json({ error: "Rights confirmation is required" }, { status: 400 });
   }

@@ -243,7 +243,10 @@ export function QueueBoard({
                         <h3 className="truncate text-sm font-semibold text-zinc-100">
                           {plan.clip.title}
                           {plan.demo ? (
-                            <span className="ml-2 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
+                            <span
+                              title="Sample plan: it cannot be rendered or published."
+                              className="ml-2 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300"
+                            >
                               demo
                             </span>
                           ) : null}
@@ -383,7 +386,7 @@ export function QueueBoard({
                         </button>
                       ) : null}
 
-                      {plan.status === "approved" ? (
+                      {plan.status === "approved" && !plan.demo ? (
                         <button
                           type="button"
                           disabled={busy}
@@ -397,7 +400,7 @@ export function QueueBoard({
                         </button>
                       ) : null}
 
-                      {["approved", "ready"].includes(plan.status) ? (
+                      {["approved", "ready"].includes(plan.status) && !plan.demo ? (
                         <button
                           type="button"
                           disabled={busy}
@@ -427,7 +430,7 @@ export function QueueBoard({
                         </button>
                       ) : null}
 
-                      {plan.status === "failed" ? (
+                      {plan.status === "failed" && !plan.demo ? (
                         <button
                           type="button"
                           disabled={busy}

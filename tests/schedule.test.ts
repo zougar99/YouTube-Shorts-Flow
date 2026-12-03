@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   addDaysToKey,
+  isTooClose,
   isValidTimeZone,
   isWithinPostHours,
   localDayKey,
@@ -97,4 +98,23 @@ test("publishedCountForDay", () => {
   assert.equal(publishedCountForDay(plans, "2026-12-03", "UTC"), 2);
   // 23:30 UTC on the 3rd is already the 4th in Paris (UTC+1).
   assert.equal(publishedCountForDay(plans, "2026-12-04", "Europe/Paris"), 2);
+});
+
+test("isTooClose", () => {
+  const now = new Date("2026-12-03T12:00:00Z");
+  const earlier = new Date("2026-12-03T11:45:00Z");
+  const later = new Date("2026-12-03T12:20:00Z");
+  const far = new Date("2026-12-03T15:00:00Z");
+
+  // A gap of 0 disables the check.
+  assert.equal(isTooClose(now, [earlier], 0), false);
+  assert.equal(isTooClose(now, [earlier], 30), true);
+  assert.equal(isTooClose(now, [later], 30), true);
+  assert.equal(isTooClose(now, [far], 30), false);
+  assert.equal(isTooClose(now, [], 30), false);
+  // The plan's own slot is ignored.
+  assert.equal(isTooClose(now, [now], 30, now), false);
+  assert.equal(isTooClose(now, [now, earlier], 30, now), true);
+  // Exactly at the gap boundary is allowed.
+  assert.equal(isTooClose(now, [new Date("2026-12-03T11:30:00Z")], 30), false);
 });

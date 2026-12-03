@@ -98,6 +98,27 @@ export function nextPostSlot(
   return null;
 }
 
+/**
+ * True when `at` is closer than `minGapMinutes` to one of the `taken` moments
+ * (other than `ignore`, e.g. the plan's own slot). Used by the scheduler to
+ * space uploads apart.
+ */
+export function isTooClose(
+  at: Date,
+  taken: Date[],
+  minGapMinutes: number,
+  ignore?: Date,
+): boolean {
+  const gapMs = Math.max(0, minGapMinutes) * 60_000;
+  if (gapMs === 0) return false;
+  const value = at.getTime();
+  const ignoreValue = ignore?.getTime();
+  return taken.some((slot) => {
+    const other = slot.getTime();
+    return other !== ignoreValue && Math.abs(other - value) < gapMs;
+  });
+}
+
 export function publishedCountForDay(
   plans: { published?: { publishedAt: string } | null }[],
   dayKey: string,
