@@ -1,6 +1,6 @@
 import { env } from "./env";
 import { schedulerStatus } from "./scheduler";
-import { getSettings, listActivity, listPlans } from "./store";
+import { getActiveAiConnection, getSettings, listActivity, listPlans } from "./store";
 import { peekTools } from "./tools";
 import type {
   ActivityEntry,
@@ -63,10 +63,22 @@ export interface StatusPayload {
     lastError?: string;
   };
   counts: Record<PlanStatus, number>;
+  ai: {
+    configured: boolean;
+    provider?: string;
+    model?: string;
+    devAgent: boolean;
+    mcpToken: boolean;
+  };
 }
 
 export async function loadStatus(): Promise<StatusPayload> {
-  const [mode, settings, plans] = await Promise.all([getAuthMode(), getSettings(), listPlans()]);
+  const [mode, settings, plans, aiConnection] = await Promise.all([
+    getAuthMode(),
+    getSettings(),
+    listPlans(),
+    getActiveAiConnection(),
+  ]);
   let channel: ChannelSummary | null = null;
   try {
     // In demo mode this returns the built-in sample channel.
@@ -89,6 +101,13 @@ export async function loadStatus(): Promise<StatusPayload> {
     tools: peekTools(),
     scheduler: { ...settings.scheduler, ...schedulerStatus() },
     counts: countByStatus(plans),
+    ai: {
+      configured: Boolean(aiConnection),
+      provider: aiConnection?.name,
+      model: aiConnection?.model,
+      devAgent: env.enableDevAgent,
+      mcpToken: Boolean(env.mcpToken),
+    },
   };
 }
 
@@ -97,15 +116,18 @@ export interface DashboardData {
   plans: ClipPlan[];
   activity: ActivityEntry[];
   hasDemo: boolean;
+  /** Daily channel views for the last 28 days (empty when analytics are unavailable). */
+  views: { available: boolean; reason?: string; series: AnalyticsPoint[] };
 }
 
 export async function loadDashboard(): Promise<DashboardData> {
-  const [status, plans, activity] = await Promise.all([
+  const [status, plans, activity, views] = await Promise.all([
     loadStatus(),
     listPlans(),
     listActivity(12),
+    fetchAnalytics(28),
   ]);
-  return { status, plans, activity, hasDemo: plans.some((plan) => plan.demo) };
+  return { status, plans, activity, hasDemo: plans.some((plan) => plan.demo), views };
 }
 
 export interface ChannelData {

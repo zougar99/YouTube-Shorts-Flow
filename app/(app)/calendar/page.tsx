@@ -57,13 +57,13 @@ export default async function CalendarPage(props: {
         description={`Posting hours: ${postHours.map((hour) => `${String(hour).padStart(2, "0")}:00`).join(" · ")} (${timezone}) · up to ${dailyPostLimit} per day`}
         actions={
           <div className="flex items-center gap-2">
-            <Link href={`/calendar?week=${previous}`} className="rounded-lg border border-zinc-700 p-2 hover:bg-zinc-800" aria-label="Previous week">
+            <Link href={`/calendar?week=${previous}`} className="rounded-lg border border-line-strong p-2 hover:bg-elevated" aria-label="Previous week">
               <ChevronLeft className="h-4 w-4" />
             </Link>
-            <Link href="/calendar" className="rounded-lg border border-zinc-700 px-3 py-2 text-sm hover:bg-zinc-800">
+            <Link href="/calendar" className="rounded-lg border border-line-strong px-3 py-2 text-sm hover:bg-elevated">
               This week
             </Link>
-            <Link href={`/calendar?week=${next}`} className="rounded-lg border border-zinc-700 p-2 hover:bg-zinc-800" aria-label="Next week">
+            <Link href={`/calendar?week=${next}`} className="rounded-lg border border-line-strong p-2 hover:bg-elevated" aria-label="Next week">
               <ChevronRight className="h-4 w-4" />
             </Link>
           </div>
@@ -84,21 +84,21 @@ export default async function CalendarPage(props: {
           return (
             <Card
               key={key}
-              className={`flex min-h-44 flex-col ${isToday ? "border-red-500/50" : ""}`}
+              className={`flex min-h-44 flex-col ${isToday ? "border-danger/50" : ""}`}
             >
-              <div className="border-b border-zinc-800 px-3 py-2">
-                <p className="text-xs text-zinc-400">
+              <div className="border-b border-line px-3 py-2">
+                <p className="text-xs text-muted">
                   {weekdayLabel(date, timezone)}{" "}
-                  {isToday ? <span className="text-red-400">· today</span> : null}
+                  {isToday ? <span className="text-brand-soft">· today</span> : null}
                 </p>
                 <p className="text-sm font-medium">{formatDate(date.toISOString(), timezone)}</p>
-                <p className="text-[11px] text-zinc-500">
+                <p className="text-[11px] text-subtle">
                   {posted}/{dailyPostLimit} published
                 </p>
               </div>
               <div className="flex-1 space-y-2 p-2">
                 {items.length === 0 ? (
-                  <p className="px-1 py-4 text-center text-xs text-zinc-600">—</p>
+                  <p className="px-1 py-4 text-center text-xs text-subtle">—</p>
                 ) : (
                   items.map((plan) => {
                     const iso = plan.scheduledAt ?? plan.published?.publishedAt ?? "";
@@ -106,12 +106,12 @@ export default async function CalendarPage(props: {
                       <Link
                         key={plan.id}
                         href="/queue"
-                        className="block rounded-lg border border-zinc-800 bg-zinc-900 p-2 transition hover:border-zinc-700"
+                        className="block rounded-lg border border-line bg-surface p-2 transition hover:border-line-strong"
                       >
-                        <p className="font-mono text-[11px] text-zinc-400">
+                        <p className="font-mono text-[11px] text-muted">
                           {formatTime(iso, timezone)}
                         </p>
-                        <p className="mt-0.5 line-clamp-2 text-xs font-medium text-zinc-100">
+                        <p className="mt-0.5 line-clamp-2 text-xs font-medium text-fg">
                           {plan.clip.title}
                         </p>
                         <div className="mt-1">

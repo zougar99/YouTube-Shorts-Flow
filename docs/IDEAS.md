@@ -7,34 +7,38 @@ Impact is about growth of the channel, not about code size.
 
 Dashboard, channel browser with "trending" sort, clip studio (crop / blur framing, burned-in
 caption), queue with render + publish + schedule, weekly calendar, analytics, settings,
-OAuth + API-key + demo modes, in-process scheduler with daily limit and posting hours, optional
-password protection.
+OAuth + API-key + demo modes, in-process scheduler with daily limit, posting hours and minimum
+gap, optional password protection.
+
+## Shipped in v0.3
+
+* **Command-center dashboard** — KPIs with sparklines, channel views, pipeline status, upcoming
+  Shorts, activity and alerts; dark / light themes; command palette.
+* **Automatic highlight detection** — the Studio suggests the best moments of a video from its
+  audience-retention curve (`/api/youtube/highlights`), and creates a draft for each of them
+  in one click.
+* **Word-level captions** — libass subtitles with the spoken word highlighted, from the captions
+  of the source video or from a script timed on the pauses of the audio.
+* **AI Studio** — titles, descriptions, tags, clip ideas and a channel analyst with any LLM
+  provider (FreeLLMAPI, OpenCode Zen, OpenAI, Anthropic, Gemini, OpenRouter, Ollama, …).
+* **Dev Agent + MCP server** — run Claude Code / Codex / OpenCode from the browser, or connect
+  them to the read-only MCP endpoint `/api/mcp`.
 
 ## Recommended next (in this order)
 
-### 1. Automatic highlight detection — M, high impact
+### 1. Autopilot calendar — M, high impact
 
-Use the YouTube Analytics API to fetch the **audience retention** curve of a long video
-(`dimensions=elapsedVideoTime`, `metrics=audienceWatchRatio`) and propose the segments that are
-replayed the most. The Studio would show "Suggested moments" with one-click "Create clip".
+Fill the week automatically: pick the best unused highlights of the channel until the daily
+limit is reached, write the titles with the AI provider and schedule the drafts.
 
-*Why first:* it removes the manual work of scrubbing through videos, and it is based on real
-viewer behaviour instead of guesswork. It also needs no AI service.
+### 2. Best time to post — M, high impact
 
-### 2. Word-level captions — M/L, high impact
+Replace fixed posting hours with hours derived from the channel's own analytics (views by hour
+and day of week), with a manual override.
 
-Most successful Shorts have animated captions. Fetch the transcript (YouTube captions API for
-your own videos, or a local Whisper model for anything else), keep word timings, and burn in
-karaoke-style subtitles with ffmpeg's `ass` / `subtitles` filter (libass). Add a few caption
-styles (font, colours, position, highlight word).
+### 3. Thumbnail / cover picker — S/M, medium impact
 
-*Why second:* the biggest quality gap between a raw cut and a Short that holds attention.
-
-### 3. AI titles, descriptions and hashtags — S/M, medium-high impact
-
-Send the transcript of the selected segment to an LLM (OpenAI, Gemini, or a local Ollama model)
-and generate a title, a description and tags. Keep a manual override. The README already
-mentions OpenAI / Gemini, so the keys are expected.
+Scrub the rendered clip, pick a frame, overlay the title, upload with `thumbnails.set`.
 
 ## Tier 1 — content quality
 
@@ -43,6 +47,8 @@ mentions OpenAI / Gemini, so the keys are expected.
 | Thumbnail / cover picker | Scrub the rendered clip, pick a frame, overlay the title, upload with `thumbnails.set`. | S/M |
 | Best time to post | Replace fixed posting hours with hours derived from the channel's own analytics (views by hour and day of week). | M |
 | Retention feedback loop | Show retention curves and "hook rate" for published Shorts, and use them to improve highlight detection. | M |
+| Caption styles | Presets for the word-level captions (font, colours, position, words per line) saved in settings. | S |
+| Transcript-aware AI | Send the real transcript of the selected segment to the LLM instead of the title and description. | M |
 | Dynamic zooms and speed ramps | Punch-in zooms on sentence boundaries and slight speed changes to keep retention. | M |
 | Music bed and sound design | Add a royalty-free music track under the clip with ducking. | M |
 | Multi-language dubbing | TTS voice-over or subtitles in other languages (20+ languages in the original README). | L |
@@ -51,10 +57,9 @@ mentions OpenAI / Gemini, so the keys are expected.
 
 | Idea | What | Effort |
 | --- | --- | --- |
-| Batch mode | "Cut N clips from this video": generate several plans from the suggested highlights in one click. | M |
-| Autopilot calendar | Fill the week automatically: pick the best unused highlights until the daily limit is reached. | M |
 | Multi-platform publishing | Publish the same clip to TikTok, Instagram Reels and Facebook Reels with per-platform titles. | L |
 | Team review | Roles (editor / reviewer), comments on a clip, shareable review links. | L |
+| MCP write tools | Let a coding agent create draft plans or change the schedule through MCP, behind an explicit opt-in. | M |
 | Notifications | Telegram, Discord or e-mail when a Short is published or fails. | S |
 | Sheets / Notion sync | Export the calendar and analytics to Google Sheets; import an ideas list. | S/M |
 | Webhook / automation | Trigger plan creation from n8n, Zapier or Make through the existing JSON API. | S |

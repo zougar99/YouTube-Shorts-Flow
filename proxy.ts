@@ -23,6 +23,12 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // The MCP endpoint has its own bearer token: coding agents cannot log in
+  // with a cookie. Without MCP_TOKEN it stays behind the password.
+  if (pathname.startsWith("/api/mcp") && process.env.MCP_TOKEN) {
+    return NextResponse.next();
+  }
+
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   if (token && (await verifySession(token, password))) {
     return NextResponse.next();

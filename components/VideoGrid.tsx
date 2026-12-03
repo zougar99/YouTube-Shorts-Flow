@@ -46,39 +46,39 @@ export function VideoGrid({ videos, timeZone }: { videos: VideoSummary[]; timeZo
     <div>
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative w-full sm:max-w-xs">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle" />
           <input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search titles…"
-            className="w-full rounded-lg border border-zinc-800 bg-zinc-900 py-2 pl-9 pr-3 text-sm text-zinc-100 outline-none placeholder:text-zinc-500 focus:border-zinc-600"
+            className="w-full rounded-lg border border-line bg-surface py-2 pl-9 pr-3 text-sm text-fg outline-none placeholder:text-subtle focus:border-line-strong"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-lg border border-zinc-800 bg-zinc-900 p-0.5">
+          <div className="flex rounded-lg border border-line bg-surface p-0.5">
             {FILTERS.map((item) => (
               <button
                 key={item.key}
                 type="button"
                 onClick={() => setFilter(item.key)}
                 className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
-                  filter === item.key ? "bg-zinc-800 text-zinc-100" : "text-zinc-400 hover:text-zinc-200"
+                  filter === item.key ? "bg-elevated text-fg" : "text-muted hover:text-fg-soft"
                 }`}
               >
                 {item.label}
               </button>
             ))}
           </div>
-          <div className="flex rounded-lg border border-zinc-800 bg-zinc-900 p-0.5">
+          <div className="flex rounded-lg border border-line bg-surface p-0.5">
             {SORTS.map((item) => (
               <button
                 key={item.key}
                 type="button"
                 onClick={() => setSort(item.key)}
                 className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
-                  sort === item.key ? "bg-zinc-800 text-zinc-100" : "text-zinc-400 hover:text-zinc-200"
+                  sort === item.key ? "bg-elevated text-fg" : "text-muted hover:text-fg-soft"
                 }`}
               >
                 {item.label}
@@ -98,9 +98,9 @@ export function VideoGrid({ videos, timeZone }: { videos: VideoSummary[]; timeZo
           {filtered.map((video) => (
             <article
               key={video.id}
-              className="flex flex-col overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/50"
+              className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface/50"
             >
-              <div className="relative aspect-video bg-zinc-800">
+              <div className="relative aspect-video bg-elevated">
                 {video.thumbnail ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -110,17 +110,17 @@ export function VideoGrid({ videos, timeZone }: { videos: VideoSummary[]; timeZo
                     className="h-full w-full object-cover"
                   />
                 ) : null}
-                <span className="absolute bottom-2 right-2 rounded bg-black/80 px-1.5 py-0.5 font-mono text-xs text-zinc-100">
+                <span className="absolute bottom-2 right-2 rounded bg-black/80 px-1.5 py-0.5 font-mono text-xs text-fg">
                   {formatDuration(video.durationSec)}
                 </span>
-                <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded bg-black/70 px-1.5 py-0.5 text-[11px] text-amber-300">
+                <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded bg-black/70 px-1.5 py-0.5 text-[11px] text-warn-soft">
                   <Flame className="h-3 w-3" />
                   {formatCount(video.viewsPerDay)}/day
                 </span>
               </div>
               <div className="flex flex-1 flex-col p-3">
-                <h3 className="line-clamp-2 text-sm font-medium text-zinc-100">{video.title}</h3>
-                <p className="mt-1 text-xs text-zinc-400">
+                <h3 className="line-clamp-2 text-sm font-medium text-fg">{video.title}</h3>
+                <p className="mt-1 text-xs text-muted">
                   {formatCount(video.views)} views · {formatCount(video.likes)} likes ·{" "}
                   {formatDate(video.publishedAt, timeZone)}
                 </p>
@@ -136,7 +136,7 @@ export function VideoGrid({ videos, timeZone }: { videos: VideoSummary[]; timeZo
                     href={video.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="ml-auto text-xs text-zinc-400 hover:text-zinc-200"
+                    className="ml-auto text-xs text-muted hover:text-fg-soft"
                   >
                     Watch
                   </a>

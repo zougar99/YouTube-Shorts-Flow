@@ -40,16 +40,16 @@ function LoginForm() {
   return (
     <form
       onSubmit={submit}
-      className="w-full max-w-sm rounded-xl border border-zinc-800 bg-zinc-900/60 p-6"
+      className="w-full max-w-sm rounded-xl border border-line bg-surface/60 p-6"
     >
       <div className="mb-6 flex items-center gap-2">
-        <Clapperboard className="h-5 w-5 text-red-500" />
+        <Clapperboard className="h-5 w-5 text-danger" />
         <span className="font-semibold">Shorts Flow</span>
       </div>
       <h1 className="text-lg font-semibold">Sign in</h1>
-      <p className="mt-1 text-sm text-zinc-400">Enter the app password configured in APP_PASSWORD.</p>
+      <p className="mt-1 text-sm text-muted">Enter the app password configured in APP_PASSWORD.</p>
 
-      <label className="mt-4 mb-1.5 block text-xs font-medium text-zinc-300" htmlFor="password">
+      <label className="mt-4 mb-1.5 block text-xs font-medium text-fg-soft" htmlFor="password">
         Password
       </label>
       <input
@@ -58,15 +58,15 @@ function LoginForm() {
         autoFocus
         value={password}
         onChange={(event) => setPassword(event.target.value)}
-        className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-zinc-600"
+        className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg outline-none focus:border-line-strong"
       />
 
-      {error ? <p className="mt-3 text-xs text-red-400">{error}</p> : null}
+      {error ? <p className="mt-3 text-xs text-brand-soft">{error}</p> : null}
 
       <button
         type="submit"
         disabled={busy || !password}
-        className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
+        className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-brand px-3 py-2 text-sm font-medium text-white transition hover:bg-brand disabled:cursor-not-allowed disabled:opacity-50"
       >
         <Lock className="h-4 w-4" />
         {busy ? "Signing in…" : "Sign in"}

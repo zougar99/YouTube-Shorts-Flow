@@ -47,10 +47,35 @@ export const env = {
   fontPath: process.env.FONT_PATH ?? "",
   disableYtdlpPython: bool(process.env.DISABLE_YTDLP_PYTHON),
   disableNpxYtdlp: bool(process.env.DISABLE_NPX_YTDLP),
+  /** Caption tracks downloaded with the source for word-level captions. */
+  subtitleLangs: process.env.SUBTITLE_LANGS ?? "en.*,fr.*,ar.*,es.*",
 
   /** Optional password protecting the whole app (self-hosting). */
   appPassword: process.env.APP_PASSWORD ?? "",
   appUrl: process.env.NEXT_PUBLIC_APP_URL ?? "",
+
+  /** AI provider configured through the environment (optional). */
+  aiKind: process.env.AI_KIND ?? "openai",
+  aiBaseUrl: process.env.AI_BASE_URL ?? "",
+  aiApiKey: process.env.AI_API_KEY ?? "",
+  aiModel: process.env.AI_MODEL ?? "",
+
+  /** Bearer token required by the MCP endpoint (optional). */
+  mcpToken: process.env.MCP_TOKEN ?? "",
+  /** Extra browser origins allowed to call the MCP endpoint, comma separated. */
+  mcpAllowedOrigins: (process.env.MCP_ALLOWED_ORIGINS ?? "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean),
+
+  /** Run local coding agents (Claude Code, Codex, OpenCode) from the app. Off by default. */
+  enableDevAgent: bool(process.env.ENABLE_DEV_AGENT),
+  /** Optional custom agent: absolute command and extra arguments (the prompt is appended). */
+  devAgentCommand: process.env.DEV_AGENT_COMMAND ?? "",
+  devAgentArgs: (process.env.DEV_AGENT_ARGS ?? "")
+    .split(" ")
+    .map((value) => value.trim())
+    .filter(Boolean),
 
   dailyPostLimit: int(process.env.DAILY_POST_LIMIT, 3),
   postHours: hours(process.env.POST_HOURS, [9, 12, 15, 18, 21]),

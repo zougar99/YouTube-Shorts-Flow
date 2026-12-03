@@ -23,12 +23,12 @@ export default async function ChannelPage() {
       {data.mode === "demo" ? <DemoBanner /> : null}
 
       {data.error ? (
-        <Card className="mb-6 border-red-900/60 bg-red-950/30 p-4">
+        <Card className="mb-6 border-danger/40 bg-danger/20 p-4">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-brand-soft" />
             <div>
-              <p className="text-sm font-medium text-red-200">Could not load the channel</p>
-              <p className="mt-1 text-sm text-red-300/80">{data.error}</p>
+              <p className="text-sm font-medium text-danger-soft">Could not load the channel</p>
+              <p className="mt-1 text-sm text-danger-soft/80">{data.error}</p>
             </div>
           </div>
         </Card>
@@ -40,23 +40,23 @@ export default async function ChannelPage() {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={channel.thumbnail} alt="" className="h-14 w-14 rounded-full object-cover" />
           ) : (
-            <div className="h-14 w-14 rounded-full bg-zinc-800" />
+            <div className="h-14 w-14 rounded-full bg-elevated" />
           )}
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-lg font-semibold">{channel.title}</h2>
-            <p className="text-sm text-zinc-400">{channel.handle ?? channel.id}</p>
+            <p className="text-sm text-muted">{channel.handle ?? channel.id}</p>
           </div>
           <dl className="flex gap-6 text-sm">
             <div>
-              <dt className="text-zinc-400">Subscribers</dt>
+              <dt className="text-muted">Subscribers</dt>
               <dd className="font-semibold">{formatCount(channel.subscribers)}</dd>
             </div>
             <div>
-              <dt className="text-zinc-400">Views</dt>
+              <dt className="text-muted">Views</dt>
               <dd className="font-semibold">{formatCount(channel.views)}</dd>
             </div>
             <div>
-              <dt className="text-zinc-400">Videos</dt>
+              <dt className="text-muted">Videos</dt>
               <dd className="font-semibold">{formatCount(channel.videos)}</dd>
             </div>
           </dl>

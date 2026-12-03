@@ -4,6 +4,10 @@ import path from "node:path";
 import { env, systemTimeZone } from "./env";
 import type {
   ActivityEntry,
+  AgentRun,
+  AiConnection,
+  AiProviderKind,
+  AiSettings,
   ClipPlan,
   LogLevel,
   PlanClip,
@@ -18,6 +22,8 @@ import type {
  *   settings.json  scheduler + defaults
  *   plans.json     clip plans
  *   activity.json  activity feed
+ *   ai.json        AI provider connections (API keys)
+ *   agent-runs.json  history of the dev agent
  *   work/<planId>/ downloaded sources, rendered clips, posters
  *
  * Writes are serialized per file (in-process mutex) and atomic (temp + rename).
@@ -280,5 +286,154 @@ export async function appendActivity(input: {
 export async function clearActivity(): Promise<void> {
   await withLock("activity", async () => {
     await writeJson(ACTIVITY_FILE(), []);
+  });
+}
+
+/* -------------------------------------------------------------------------- */
+/* AI connections                                                             */
+/* -------------------------------------------------------------------------- */
+
+const AI_FILE = () => dataPath("ai.json");
+
+const AI_KINDS: AiProviderKind[] = ["openai", "anthropic", "gemini"];
+
+export async function getAiSettings(): Promise<AiSettings> {
+  const stored = await readJson<Partial<AiSettings>>(AI_FILE(), {});
+  const connections = Array.isArray(stored.connections) ? stored.connections : [];
+  return { activeId: stored.activeId ?? null, connections };
+}
+
+/** Connection built from AI_KIND / AI_BASE_URL / AI_API_KEY / AI_MODEL, if any. */
+export function envAiConnection(): AiConnection | null {
+  if (!env.aiBaseUrl && !env.aiApiKey) return null;
+  const kind = AI_KINDS.includes(env.aiKind as AiProviderKind)
+    ? (env.aiKind as AiProviderKind)
+    : "openai";
+  return {
+    id: "env",
+    name: "Environment (.env)",
+    kind,
+    baseUrl: env.aiBaseUrl,
+    model: env.aiModel,
+    apiKey: env.aiApiKey,
+    createdAt: "",
+    fromEnv: true,
+  };
+}
+
+export interface AiConnectionInput {
+  id?: string;
+  name: string;
+  kind: AiProviderKind;
+  baseUrl: string;
+  model: string;
+  /** Omitted or empty when editing: the stored key is kept. */
+  apiKey?: string;
+  activate?: boolean;
+}
+
+/** Creates or updates a connection. Returns the stored connection. */
+export async function saveAiConnection(input: AiConnectionInput): Promise<AiConnection> {
+  return withLock("ai", async () => {
+    const settings = await getAiSettings();
+    const now = new Date().toISOString();
+    let connection = input.id
+      ? settings.connections.find((candidate) => candidate.id === input.id)
+      : undefined;
+
+    if (connection) {
+      const changed =
+        connection.kind !== input.kind ||
+        connection.baseUrl !== input.baseUrl ||
+        connection.model !== input.model ||
+        Boolean(input.apiKey);
+      connection.name = input.name;
+      connection.kind = input.kind;
+      connection.baseUrl = input.baseUrl;
+      connection.model = input.model;
+      if (input.apiKey) connection.apiKey = input.apiKey;
+      if (changed) {
+        connection.lastTestedAt = undefined;
+        connection.lastTestOk = undefined;
+        connection.lastError = undefined;
+      }
+    } else {
+      connection = {
+        id: randomUUID(),
+        name: input.name,
+        kind: input.kind,
+        baseUrl: input.baseUrl,
+        model: input.model,
+        apiKey: input.apiKey ?? "",
+        createdAt: now,
+      };
+      settings.connections.push(connection);
+    }
+
+    if (input.activate || !settings.activeId) settings.activeId = connection.id;
+    await writeJson(AI_FILE(), settings);
+    return connection;
+  });
+}
+
+export async function deleteAiConnection(id: string): Promise<boolean> {
+  return withLock("ai", async () => {
+    const settings = await getAiSettings();
+    const remaining = settings.connections.filter((connection) => connection.id !== id);
+    if (remaining.length === settings.connections.length) return false;
+    if (settings.activeId === id) settings.activeId = remaining[0]?.id ?? null;
+    await writeJson(AI_FILE(), { ...settings, connections: remaining });
+    return true;
+  });
+}
+
+export async function setActiveAiConnection(id: string | null): Promise<void> {
+  await withLock("ai", async () => {
+    const settings = await getAiSettings();
+    const next = id && settings.connections.some((connection) => connection.id === id) ? id : null;
+    await writeJson(AI_FILE(), { ...settings, activeId: next });
+  });
+}
+
+export async function markAiConnectionTest(
+  id: string,
+  ok: boolean,
+  error?: string,
+): Promise<void> {
+  await withLock("ai", async () => {
+    const settings = await getAiSettings();
+    const connection = settings.connections.find((candidate) => candidate.id === id);
+    if (!connection) return;
+    connection.lastTestedAt = new Date().toISOString();
+    connection.lastTestOk = ok;
+    connection.lastError = ok ? undefined : error;
+    await writeJson(AI_FILE(), settings);
+  });
+}
+
+/** The connection used for AI requests: the stored active one, else the environment. */
+export async function getActiveAiConnection(): Promise<AiConnection | null> {
+  const settings = await getAiSettings();
+  const active = settings.connections.find((connection) => connection.id === settings.activeId);
+  return active ?? settings.connections[0] ?? envAiConnection();
+}
+
+/* -------------------------------------------------------------------------- */
+/* Dev agent runs                                                             */
+/* -------------------------------------------------------------------------- */
+
+const AGENT_RUNS_FILE = () => dataPath("agent-runs.json");
+const AGENT_RUNS_LIMIT = 20;
+
+export async function listAgentRuns(limit = AGENT_RUNS_LIMIT): Promise<AgentRun[]> {
+  const runs = await readJson<AgentRun[]>(AGENT_RUNS_FILE(), []);
+  return runs.slice(-limit).reverse();
+}
+
+export async function appendAgentRun(run: AgentRun): Promise<void> {
+  await withLock("agent-runs", async () => {
+    const runs = await readJson<AgentRun[]>(AGENT_RUNS_FILE(), []);
+    runs.push(run);
+    await writeJson(AGENT_RUNS_FILE(), runs.slice(-AGENT_RUNS_LIMIT));
   });
 }

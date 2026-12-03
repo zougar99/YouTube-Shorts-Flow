@@ -265,7 +265,8 @@ export async function getTools(force = false): Promise<ToolsStatus> {
     const ffmpegDrawtext = ffmpeg.available
       ? await hasFfmpegFilter(ffmpeg.command, "drawtext")
       : false;
-    const status: ToolsStatus = { ytdlp, ffmpeg, ffmpegDrawtext };
+    const ffmpegAss = ffmpeg.available ? await hasFfmpegFilter(ffmpeg.command, "ass") : false;
+    const status: ToolsStatus = { ytdlp, ffmpeg, ffmpegDrawtext, ffmpegAss };
     globalForTools.__sfTools = { at: Date.now(), status };
     return status;
   })();

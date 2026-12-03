@@ -9,18 +9,18 @@ function ToolRow({ name, info }: { name: string; info: ToolsStatus["ytdlp"] }) {
   return (
     <div className="flex items-start gap-3 px-4 py-3">
       {info.available ? (
-        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-ok-soft" />
       ) : (
-        <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+        <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-brand-soft" />
       )}
       <div className="min-w-0">
-        <p className="text-sm font-medium text-zinc-100">
+        <p className="text-sm font-medium text-fg">
           {name}{" "}
-          <span className="font-normal text-zinc-400">
+          <span className="font-normal text-muted">
             {info.available ? `· ${info.label}` : "· not found"}
           </span>
         </p>
-        <p className="mt-0.5 break-words text-xs text-zinc-500">
+        <p className="mt-0.5 break-words text-xs text-subtle">
           {info.available ? info.version : info.error}
         </p>
       </div>
@@ -81,17 +81,19 @@ export function ToolsCard() {
         }
       />
       {tools ? (
-        <div className="divide-y divide-zinc-800">
+        <div className="divide-y divide-line">
           <ToolRow name="yt-dlp" info={tools.ytdlp} />
           <ToolRow name="ffmpeg" info={tools.ffmpeg} />
           {tools.ffmpeg.available ? (
-            <p className="px-4 py-2 text-xs text-zinc-500">
+            <p className="px-4 py-2 text-xs text-subtle">
               Burned-in captions: {tools.ffmpegDrawtext ? "supported" : "not available in this build"}
+              {" · "}
+              Word-level captions: {tools.ffmpegAss ? "supported" : "not available in this build"}
             </p>
           ) : null}
         </div>
       ) : (
-        <p className="px-4 py-6 text-sm text-zinc-400">Checking installed tools…</p>
+        <p className="px-4 py-6 text-sm text-muted">Checking installed tools…</p>
       )}
     </Card>
   );

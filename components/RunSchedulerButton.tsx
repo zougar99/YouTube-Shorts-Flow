@@ -52,7 +52,7 @@ export function RunSchedulerButton() {
         <Play className="h-4 w-4" />
         {busy ? "Running…" : "Run scheduler now"}
       </button>
-      {message ? <span className="text-xs text-zinc-400">{message}</span> : null}
+      {message ? <span className="text-xs text-muted">{message}</span> : null}
     </div>
   );
 }

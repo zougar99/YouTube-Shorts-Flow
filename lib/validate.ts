@@ -136,6 +136,9 @@ export function validatePlanInput(raw: unknown): ValidationResult {
   const caption = asString(rawClip.caption).trim();
   if (caption.length > 120) errors.push("clip.caption must be 120 characters or fewer");
 
+  const script = asString(rawClip.script).trim();
+  if (script.length > 3000) errors.push("clip.script must be 3000 characters or fewer");
+
   const tags = Array.isArray(rawClip.tags)
     ? rawClip.tags.map((tag) => String(tag))
     : parseTags(asString(rawClip.tags));
@@ -152,6 +155,8 @@ export function validatePlanInput(raw: unknown): ValidationResult {
       .slice(0, 15),
     privacy,
     caption,
+    subtitles: rawClip.subtitles === true,
+    script,
   };
 
   /* ----- rights + schedule ----- */

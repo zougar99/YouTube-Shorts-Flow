@@ -8,4 +8,10 @@ export async function register() {
 
   const { startScheduler } = await import("./lib/scheduler");
   startScheduler();
+
+  // Detect yt-dlp / ffmpeg in the background so the status endpoints answer
+  // immediately after startup.
+  void import("./lib/tools")
+    .then((tools) => tools.getTools())
+    .catch(() => undefined);
 }

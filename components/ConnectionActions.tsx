@@ -68,7 +68,7 @@ export function DemoDataButtons({ hasDemo }: { hasDemo: boolean }) {
           Remove demo data
         </button>
       ) : null}
-      {message ? <span className="text-xs text-zinc-400">{message}</span> : null}
+      {message ? <span className="text-xs text-muted">{message}</span> : null}
     </div>
   );
 }

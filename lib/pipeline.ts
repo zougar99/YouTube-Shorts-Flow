@@ -1,5 +1,16 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import {
+  alignWords,
+  buildAss,
+  clipWords,
+  fontFamilyFromPath,
+  parseJson3Captions,
+  parseSilences,
+  splitWords,
+  type SpeechSegment,
+  type WordTiming,
+} from "./captions";
 import { env } from "./env";
 import { formatBytes } from "./format";
 import { appendActivity, appendPlanLog, getPlan, planWorkDir, updatePlan } from "./store";
@@ -138,16 +149,16 @@ export function wrapCaption(text: string, maxChars = 22, maxLines = 3): string {
   return lines.slice(0, maxLines).join("\n");
 }
 
-function cropFilter(caption: string | null): string {
+function cropFilter(overlays: string): string {
   const base =
     "crop=w='min(iw,ih*9/16)':h='min(ih,iw*16/9)'," +
     "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1";
-  return caption ? `${base},${caption}` : base;
+  return overlays ? `${base},${overlays}` : base;
 }
 
-function blurFilter(caption: string | null): string {
+function blurFilter(overlays: string): string {
   const overlay = "overlay=(W-w)/2:(H-h)/2,setsar=1";
-  const foreground = caption ? `${overlay},${caption}` : overlay;
+  const foreground = overlays ? `${overlay},${overlays}` : overlay;
   return (
     "[0:v]split=2[bg][fg];" +
     "[bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,gblur=sigma=28,eq=brightness=-0.06[bgb];" +
@@ -178,6 +189,133 @@ async function prepareCaption(
     `drawtext=fontfile=${escapeFilterValue(font)}:textfile=caption.txt:` +
     `fontcolor=white:fontsize=${fontSize}:borderw=5:bordercolor=black@0.85:` +
     "box=1:boxcolor=black@0.35:boxborderw=20:x=(w-text_w)/2:y=h*0.09"
+  );
+}
+
+/** Caption file written by yt-dlp next to the source (source.<lang>.json3). */
+async function findCaptionFile(workDir: string): Promise<string | null> {
+  let files: string[];
+  try {
+    files = await fs.readdir(workDir);
+  } catch {
+    return null;
+  }
+  const tracks = files
+    .map((file) => ({ file, lang: /^source\.([^.]+)\.json3$/i.exec(file)?.[1] ?? "" }))
+    .filter((track) => track.lang !== "");
+  if (tracks.length === 0) return null;
+  const preferred = env.subtitleLangs
+    .split(",")
+    .map((lang) => lang.trim().replace(/\.\*$/, "").toLowerCase())
+    .filter(Boolean);
+  for (const lang of preferred) {
+    const match = tracks.find((track) => track.lang.toLowerCase().startsWith(lang));
+    if (match) return match.file;
+  }
+  return tracks[0].file;
+}
+
+/** Speech segments of the clip, from the silences found in its audio. */
+async function detectSpeech(
+  ffmpegCommand: string,
+  sourceFile: string,
+  startSec: number,
+  duration: number,
+): Promise<SpeechSegment[]> {
+  try {
+    const result = await runProcess(
+      ffmpegCommand,
+      [
+        "-hide_banner",
+        "-nostats",
+        "-ss",
+        String(startSec),
+        "-t",
+        String(duration),
+        "-i",
+        sourceFile,
+        "-vn",
+        "-af",
+        "silencedetect=noise=-30dB:d=0.2",
+        "-f",
+        "null",
+        "-",
+      ],
+      { timeoutMs: 120_000 },
+    );
+    return parseSilences(result.stderr, duration);
+  } catch {
+    return [{ start: 0, end: duration }];
+  }
+}
+
+/**
+ * Word-level captions: the captions of the source video when yt-dlp could
+ * download them, otherwise the script typed by the user, aligned on the pauses
+ * of the audio. Returns the libass filter to append to the video chain.
+ */
+async function prepareSubtitles(
+  plan: ClipPlan,
+  sourceFile: string,
+  workDir: string,
+  ffmpegCommand: string,
+  assAvailable: boolean,
+): Promise<string | null> {
+  if (!plan.clip.subtitles) return null;
+  if (!assAvailable) {
+    await log(plan.id, "warn", "Word-level captions skipped: this ffmpeg build has no libass");
+    return null;
+  }
+  const font = findFontFile();
+  if (!font) {
+    await log(plan.id, "warn", "Word-level captions skipped: no TrueType font found (set FONT_PATH)");
+    return null;
+  }
+
+  const duration = plan.clip.endSec - plan.clip.startSec;
+  let words: WordTiming[] = [];
+  let origin = "";
+
+  if (plan.source.type === "youtube") {
+    const file = await findCaptionFile(workDir);
+    if (file) {
+      try {
+        const json = await fs.readFile(path.join(workDir, file), "utf8");
+        words = clipWords(parseJson3Captions(json), plan.clip.startSec, plan.clip.endSec);
+        origin = `the captions of the source (${file})`;
+      } catch {
+        words = [];
+      }
+    }
+  }
+
+  const script = plan.clip.script?.trim() ?? "";
+  if (words.length === 0 && script) {
+    const segments = await detectSpeech(
+      ffmpegCommand,
+      sourceFile,
+      plan.clip.startSec,
+      duration,
+    );
+    words = alignWords(splitWords(script), segments, duration);
+    origin = "the script, aligned on the pauses of the audio";
+  }
+
+  if (words.length === 0) {
+    await log(
+      plan.id,
+      "warn",
+      "Word-level captions skipped: no captions for this source and no script was provided",
+    );
+    return null;
+  }
+
+  const ass = buildAss(words, { fontFamily: fontFamilyFromPath(font) });
+  await fs.writeFile(path.join(workDir, "captions.ass"), ass, "utf8");
+  await log(plan.id, "info", `Word-level captions: ${words.length} words from ${origin}`);
+  return (
+    `ass=${escapeFilterValue(path.join(workDir, "captions.ass"))}` +
+    `:fontsdir=${escapeFilterValue(path.dirname(font))}`
   );
 }
 
@@ -231,6 +369,10 @@ async function downloadSource(plan: ClipPlan, workDir: string): Promise<string> 
     "bv*[ext=mp4][height<=1080]+ba[ext=m4a]/b[ext=mp4][height<=1080]/bv*+ba/b",
     "--merge-output-format",
     "mp4",
+    // Word-level captions: fetch the caption tracks (best effort).
+    ...(plan.clip.subtitles
+      ? ["--write-subs", "--write-auto-subs", "--sub-langs", env.subtitleLangs, "--sub-format", "json3"]
+      : []),
     ...(ffmpeg.available && path.isAbsolute(ffmpeg.command)
       ? ["--ffmpeg-location", ffmpeg.command]
       : []),
@@ -258,13 +400,21 @@ async function downloadSource(plan: ClipPlan, workDir: string): Promise<string> 
 }
 
 async function cutClip(plan: ClipPlan, sourceFile: string, workDir: string): Promise<void> {
-  const { ffmpeg, ffmpegDrawtext } = await getTools();
+  const { ffmpeg, ffmpegDrawtext, ffmpegAss } = await getTools();
   if (!ffmpeg.available) throw new Error(ffmpeg.error ?? "ffmpeg was not found");
 
   const duration = plan.clip.endSec - plan.clip.startSec;
   await setStatus(plan.id, "cutting", `Cutting ${duration.toFixed(1)}s clip (${plan.clip.fit})`);
 
   const caption = await prepareCaption(plan, workDir, ffmpegDrawtext);
+  const subtitles = await prepareSubtitles(
+    plan,
+    sourceFile,
+    workDir,
+    ffmpeg.command,
+    ffmpegAss,
+  );
+  const overlays = [caption, subtitles].filter(Boolean).join(",");
   const args = [
     "-hide_banner",
     "-y",
@@ -277,9 +427,9 @@ async function cutClip(plan: ClipPlan, sourceFile: string, workDir: string): Pro
   ];
 
   if (plan.clip.fit === "blur") {
-    args.push("-filter_complex", blurFilter(caption), "-map", "[v]", "-map", "0:a?");
+    args.push("-filter_complex", blurFilter(overlays), "-map", "[v]", "-map", "0:a?");
   } else {
-    args.push("-vf", cropFilter(caption), "-map", "0:v:0", "-map", "0:a?");
+    args.push("-vf", cropFilter(overlays), "-map", "0:v:0", "-map", "0:a?");
   }
 
   args.push(

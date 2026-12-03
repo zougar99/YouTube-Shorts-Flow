@@ -1,28 +1,60 @@
 import Link from "next/link";
-import { StudioForm } from "@/components/StudioForm";
+import { StudioForm, type StudioPrefill } from "@/components/StudioForm";
 import { buttonStyles, Card, DemoBanner, PageHeader } from "@/components/ui";
 import { loadChannelData } from "@/lib/data";
 import { env } from "@/lib/env";
+import { formatDuration, parseTags, parseTimecode } from "@/lib/format";
 import { nextPostSlot } from "@/lib/schedule";
-import { getPlan, getSettings, listPlans } from "@/lib/store";
+import { getActiveAiConnection, getPlan, getSettings, listPlans } from "@/lib/store";
+import { peekTools } from "@/lib/tools";
 import { ACTIVE_STATUSES } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Clip Studio" };
 
+function text(value: string | undefined, max: number): string | undefined {
+  const trimmed = (value ?? "").trim();
+  return trimmed ? trimmed.slice(0, max) : undefined;
+}
+
 export default async function StudioPage(props: {
-  searchParams: Promise<{ videoId?: string; id?: string }>;
+  searchParams: Promise<{
+    videoId?: string;
+    id?: string;
+    title?: string;
+    description?: string;
+    tags?: string;
+    caption?: string;
+    start?: string;
+    end?: string;
+  }>;
 }) {
-  const { videoId, id } = await props.searchParams;
-  const [channelData, settings, plans] = await Promise.all([
+  const params = await props.searchParams;
+  const { videoId, id } = params;
+  const [channelData, settings, plans, aiConnection] = await Promise.all([
     loadChannelData(50),
     getSettings(),
     listPlans(),
+    getActiveAiConnection(),
   ]);
 
   const plan = id ? await getPlan(id) : null;
   const locked = plan ? plan.status === "published" || ACTIVE_STATUSES.includes(plan.status) : false;
+
+  // Values pre-filled by the AI Studio (titles, clip ideas).
+  const startSec = parseTimecode(params.start ?? "");
+  const endSec = parseTimecode(params.end ?? "");
+  const prefill: StudioPrefill | undefined = plan
+    ? undefined
+    : {
+        title: text(params.title, 100),
+        description: text(params.description, 5000),
+        tags: params.tags ? parseTags(params.tags).join(" ") : undefined,
+        caption: text(params.caption, 120),
+        start: startSec !== null ? formatDuration(startSec) : undefined,
+        end: endSec !== null ? formatDuration(endSec) : undefined,
+      };
 
   const { timezone, postHours, minGapMinutes } = settings.scheduler;
   const slot = nextPostSlot(
@@ -49,7 +81,7 @@ export default async function StudioPage(props: {
       {channelData.mode === "demo" ? <DemoBanner /> : null}
 
       {locked ? (
-        <Card className="border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200">
+        <Card className="border-warn/30 bg-warn/10 p-4 text-sm text-warn-soft">
           This plan is {plan?.status === "published" ? "already published" : "currently running"} and
           cannot be edited.{" "}
           <Link href="/queue" className="underline">
@@ -61,15 +93,18 @@ export default async function StudioPage(props: {
           videos={channelData.videos}
           initialVideoId={videoId}
           initialPlan={plan ?? undefined}
+          prefill={prefill}
           defaults={settings.defaults}
           nextSlot={slot ? slot.toISOString() : null}
           timeZone={timezone}
           canDownload={env.enableClipDownload}
+          subtitlesSupported={peekTools()?.ffmpegAss ?? true}
+          aiConfigured={Boolean(aiConnection)}
         />
       )}
 
       {id && !plan ? (
-        <Card className="p-6 text-sm text-zinc-400">
+        <Card className="p-6 text-sm text-muted">
           This plan does not exist anymore.{" "}
           <Link href="/queue" className={buttonStyles.ghost}>
             Back to the queue

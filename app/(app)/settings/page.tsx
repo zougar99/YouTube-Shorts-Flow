@@ -1,4 +1,5 @@
 import { CheckCircle2, Link2, ShieldAlert, XCircle } from "lucide-react";
+import { AiSettings } from "@/components/AiSettings";
 import { DemoDataButtons, DisconnectButton } from "@/components/ConnectionActions";
 import { SettingsForm } from "@/components/SettingsForm";
 import { ToolsCard } from "@/components/ToolsCard";
@@ -14,11 +15,11 @@ function Flag({ on, label }: { on: boolean; label: string }) {
   return (
     <li className="flex items-center gap-2 text-sm">
       {on ? (
-        <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+        <CheckCircle2 className="h-4 w-4 text-ok-soft" />
       ) : (
-        <XCircle className="h-4 w-4 text-zinc-500" />
+        <XCircle className="h-4 w-4 text-subtle" />
       )}
-      <span className={on ? "text-zinc-100" : "text-zinc-400"}>{label}</span>
+      <span className={on ? "text-fg" : "text-muted"}>{label}</span>
     </li>
   );
 }
@@ -42,12 +43,12 @@ export default async function SettingsPage(props: {
       />
 
       {connected ? (
-        <Card className="mb-6 border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200">
+        <Card className="mb-6 border-ok/30 bg-ok/10 p-4 text-sm text-ok-soft">
           YouTube account connected.
         </Card>
       ) : null}
       {error ? (
-        <Card className="mb-6 border-red-900/60 bg-red-950/30 p-4 text-sm text-red-200">
+        <Card className="mb-6 border-danger/40 bg-danger/20 p-4 text-sm text-danger-soft">
           {error === "oauth_not_configured"
             ? "Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env.local, then restart the server."
             : `Connection error: ${error}`}
@@ -79,8 +80,8 @@ export default async function SettingsPage(props: {
                     />
                   ) : null}
                   <div>
-                    <p className="text-sm font-medium text-zinc-100">{status.channel.title}</p>
-                    <p className="text-xs text-zinc-400">{status.channel.handle ?? status.channel.id}</p>
+                    <p className="text-sm font-medium text-fg">{status.channel.title}</p>
+                    <p className="text-xs text-muted">{status.channel.handle ?? status.channel.id}</p>
                   </div>
                 </div>
               ) : null}
@@ -94,14 +95,14 @@ export default async function SettingsPage(props: {
                     Connect YouTube
                   </a>
                 ) : (
-                  <p className="text-sm text-zinc-400">
+                  <p className="text-sm text-muted">
                     To connect a channel, create OAuth credentials in the Google Cloud console, enable
                     the YouTube Data API v3 and YouTube Analytics API, then set{" "}
-                    <code className="rounded bg-zinc-800 px-1 py-0.5 text-xs">GOOGLE_CLIENT_ID</code>,{" "}
-                    <code className="rounded bg-zinc-800 px-1 py-0.5 text-xs">GOOGLE_CLIENT_SECRET</code>{" "}
+                    <code className="rounded bg-elevated px-1 py-0.5 text-xs">GOOGLE_CLIENT_ID</code>,{" "}
+                    <code className="rounded bg-elevated px-1 py-0.5 text-xs">GOOGLE_CLIENT_SECRET</code>{" "}
                     and{" "}
-                    <code className="rounded bg-zinc-800 px-1 py-0.5 text-xs">GOOGLE_REDIRECT_URI</code>{" "}
-                    in <code className="rounded bg-zinc-800 px-1 py-0.5 text-xs">.env.local</code>.
+                    <code className="rounded bg-elevated px-1 py-0.5 text-xs">GOOGLE_REDIRECT_URI</code>{" "}
+                    in <code className="rounded bg-elevated px-1 py-0.5 text-xs">.env.local</code>.
                   </p>
                 )}
               </div>
@@ -109,15 +110,17 @@ export default async function SettingsPage(props: {
           </Card>
 
           {status.env.enableAutoPublish ? null : (
-            <Card className="mb-6 border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200">
+            <Card className="mb-6 border-warn/30 bg-warn/10 p-4 text-sm text-warn-soft">
               Automatic publishing is switched off at the environment level: set{" "}
-              <code className="rounded bg-amber-500/20 px-1">ENABLE_AUTO_PUBLISH=true</code> in{" "}
-              <code className="rounded bg-amber-500/20 px-1">.env.local</code> and restart the server
+              <code className="rounded bg-warn/20 px-1">ENABLE_AUTO_PUBLISH=true</code> in{" "}
+              <code className="rounded bg-warn/20 px-1">.env.local</code> and restart the server
               for the scheduler to run.
             </Card>
           )}
 
           <SettingsForm initial={settings} />
+
+          <AiSettings />
         </div>
 
         <div className="space-y-6">
@@ -132,7 +135,7 @@ export default async function SettingsPage(props: {
               <Flag on={status.env.hasApiKey} label="YOUTUBE_API_KEY" />
               <Flag on={status.env.passwordProtected} label="Password protection (APP_PASSWORD)" />
             </ul>
-            <p className="border-t border-zinc-800 px-4 py-3 text-xs text-zinc-500">
+            <p className="border-t border-line px-4 py-3 text-xs text-subtle">
               Data directory: <span className="font-mono">{status.env.dataDir}</span>
             </p>
           </Card>
@@ -144,15 +147,15 @@ export default async function SettingsPage(props: {
             </div>
           </Card>
 
-          <Card className="border-amber-500/30 bg-amber-500/5">
+          <Card className="border-warn/30 bg-warn/5">
             <div className="flex gap-3 p-4">
-              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-              <div className="text-xs leading-relaxed text-amber-200/90">
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warn" />
+              <div className="text-xs leading-relaxed text-warn-soft/90">
                 <p className="font-semibold">Keep this app private</p>
                 <p className="mt-1">
                   It stores your OAuth tokens on disk and can publish to your channel. Do not expose
                   it to the internet without authentication: set{" "}
-                  <code className="rounded bg-amber-500/20 px-1">APP_PASSWORD</code> and put it behind
+                  <code className="rounded bg-warn/20 px-1">APP_PASSWORD</code> and put it behind
                   HTTPS (a reverse proxy).
                 </p>
               </div>

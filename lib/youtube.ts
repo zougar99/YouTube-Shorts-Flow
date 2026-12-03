@@ -4,12 +4,14 @@ import { cached, invalidateCache } from "./cache";
 import { demoAnalytics, demoChannel, demoStats, demoVideos } from "./demo";
 import { env } from "./env";
 import { parseIsoDuration } from "./format";
+import { demoRetention } from "./highlights";
 import { getSettings, getTokens, saveTokens } from "./store";
 import type {
   AnalyticsPoint,
   AuthMode,
   ChannelSummary,
   Privacy,
+  RetentionPoint,
   VideoStats,
   VideoSummary,
 } from "./types";
@@ -309,6 +311,62 @@ export async function fetchAnalytics(days = 28): Promise<AnalyticsResult> {
       };
     } catch (error) {
       return { available: false, reason: googleErrorMessage(error), series: [] };
+    }
+  });
+}
+
+export interface RetentionResult {
+  available: boolean;
+  reason?: string;
+  points: RetentionPoint[];
+}
+
+/**
+ * Audience retention of one video: how many viewers are still watching at
+ * each position. Requires an OAuth-connected channel (Analytics API).
+ */
+export async function fetchRetention(videoId: string, days = 365): Promise<RetentionResult> {
+  const mode = await getAuthMode();
+  if (mode === "demo") return { available: true, points: demoRetention(videoId) };
+  if (mode !== "oauth") {
+    return {
+      available: false,
+      reason: "Audience retention requires a connected YouTube account (OAuth).",
+      points: [],
+    };
+  }
+  if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) {
+    return { available: false, reason: "Invalid video id.", points: [] };
+  }
+
+  return cached(`yt:retention:${videoId}:${days}`, CACHE_TTL_MS, async () => {
+    const oauth = await getOAuthClient();
+    if (!oauth) return { available: false, reason: "YouTube is not connected.", points: [] };
+    try {
+      const analytics = google.youtubeAnalytics({ version: "v2", auth: oauth });
+      const end = new Date();
+      const start = new Date(end.getTime() - (days - 1) * 86_400_000);
+      const response = await analytics.reports.query({
+        ids: "channel==MINE",
+        startDate: start.toISOString().slice(0, 10),
+        endDate: end.toISOString().slice(0, 10),
+        metrics: "audienceWatchRatio,relativeRetentionPerformance",
+        dimensions: "elapsedVideoTimeRatio",
+        filters: `video==${videoId}`,
+        sort: "elapsedVideoTimeRatio",
+        maxResults: 200,
+      });
+      const rows = response.data.rows ?? [];
+      return {
+        available: true,
+        points: rows.map((row) => ({
+          ratio: Number(row[0] ?? 0),
+          watchRatio: Number(row[1] ?? 0),
+          relative: Number(row[2] ?? 0),
+        })),
+      };
+    } catch (error) {
+      return { available: false, reason: googleErrorMessage(error), points: [] };
     }
   });
 }

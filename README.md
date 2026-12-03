@@ -29,14 +29,27 @@
 
 ## ✨ Features
 
+- ✔ **Command-center dashboard** — KPIs with sparklines, channel views, pipeline status, upcoming
+  Shorts, recent activity and alerts; dark and light themes; command palette (`Ctrl`/`⌘ K`)
 - ✔ **Channel browser** — your uploads with views, likes and a "trending" sort (views per day)
 - ✔ **Clip Studio** — pick a start / end, choose *center crop* or *blur background*, burn a caption
+- ✔ **Best moments** — the Studio suggests the clips that hold attention best, from the audience
+  retention curve of the video; one click creates a draft for each of them (AI-written titles
+  when a provider is connected)
+- ✔ **Word-level captions** — words appear a few at a time, the one being spoken is highlighted
+  (uses the captions of the source video, or a script timed on the pauses of the audio)
 - ✔ **Render pipeline** — yt-dlp downloads the source, FFmpeg renders a 1080×1920 clip + poster
 - ✔ **Local files** — use the original file on disk instead of downloading
 - ✔ **Queue** — draft → approve → render → ready → publish, with progress, logs and video preview
-- ✔ **Scheduler** — daily limit, posting hours and time zone; renders and publishes automatically
+- ✔ **Scheduler** — daily limit, posting hours, minimum gap and time zone; renders and publishes
+  automatically
 - ✔ **Calendar** — weekly view of everything that is scheduled
 - ✔ **Analytics** — channel views over the last 28 days and stats of the Shorts published here
+- ✔ **AI Studio** — titles, descriptions, tags, clip ideas and a channel analyst, with **any LLM
+  provider**: FreeLLMAPI, OpenCode Zen, OpenAI, Anthropic, Gemini, OpenRouter, Groq, Mistral,
+  DeepSeek, Together, GitHub Models, Ollama, LM Studio or any OpenAI-compatible endpoint
+- ✔ **Dev Agent** — run Claude Code, Codex or OpenCode on this repository from the browser
+  (read-only plan mode by default), or connect them through the built-in **MCP server**
 - ✔ **OAuth publishing** — uploads through the official YouTube Data API v3
 - ✔ **Read-only mode** — analyse any channel with just an API key
 - ✔ **Demo mode** — explore the whole interface before connecting a channel
@@ -117,6 +130,12 @@ All variables are documented in [`.env.example`](.env.example).
 | `DATA_DIR` | optional | Where `.data` is stored (default `./.data`) |
 | `APP_PASSWORD` | recommended | Password protecting the whole app |
 | `ALLOWED_DEV_ORIGINS` | optional | Extra dev origins when behind a proxy or tunnel |
+| `SUBTITLE_LANGS` | optional | Caption tracks fetched for word-level captions (default `en.*,fr.*,ar.*,es.*`) |
+| `AI_KIND`, `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL` | optional | LLM provider used by the AI Studio when none is set in the UI |
+| `ENABLE_DEV_AGENT` | optional | Allow the Dev Agent page to run local coding agents (off by default) |
+| `DEV_AGENT_COMMAND`, `DEV_AGENT_ARGS` | optional | Custom coding agent command |
+| `MCP_TOKEN` | optional | Bearer token required by `/api/mcp` |
+| `MCP_ALLOWED_ORIGINS` | optional | Extra browser origins allowed to call `/api/mcp` |
 
 ---
 
@@ -126,14 +145,40 @@ All variables are documented in [`.env.example`](.env.example).
 Open **Channel**, sort by *Trending* to find your best performers, and click **Create clip**.
 
 ### 2. Define the Short
-In **Clip Studio**: choose the start and end (up to 3:00), the framing, an optional caption,
-the title, description, tags, visibility and a publishing slot. Confirm that you own the
-content. *Create & approve* sends the plan to the queue.
+In **Clip Studio**: choose the start and end (up to 3:00) — or click **Best moments** to get
+suggestions from the retention curve — then the framing, an optional caption, word-level
+captions, the title, description, tags, visibility and a publishing slot. Confirm that you own
+the content. *Create & approve* sends the plan to the queue.
 
 ### 3. Render and publish
 In **Queue**: **Render now** downloads and cuts the clip; watch the progress and preview the
 result; **Publish now** uploads it, or **Schedule** it. With the scheduler enabled, approved
 plans are rendered and published on their own.
+
+### 4. Use the AI Studio
+Add a provider in **Settings → AI** (protocol, base URL, model, API key), then test it. In
+**AI Studio**:
+
+* **Titles & description** — five title options, a description, tags and a caption for a clip,
+  in the language of your choice; one click opens the result in the Studio.
+* **Clip ideas** — moments of a long video that could work as standalone Shorts. Paste a
+  transcript with timestamps for accurate timings.
+* **Channel analyst** — ask questions about your videos, your pipeline and your schedule.
+
+API keys never reach the browser: they are stored on the server in `.data/ai.json` and only a
+masked hint is shown.
+
+### 5. Link a coding agent
+The **Dev Agent** page has two ways to work with Claude Code, Codex, OpenCode or any other
+coding agent:
+
+* **From the browser** — set `ENABLE_DEV_AGENT=true`, pick an agent and a mode. *Plan* is
+  read-only; *Edit* lets the agent change the repository. The output and the history of runs are
+  shown on the page.
+* **Through MCP** — `/api/mcp` exposes read-only tools (`get_channel`, `list_videos`,
+  `get_analytics`, `list_plans`, `get_settings`, `get_status`). Copy the ready-made config for
+  Claude Code (`.mcp.json`), Codex (`config.toml`) or OpenCode (`opencode.json`) from the page.
+  Set `MCP_TOKEN` to require a bearer token.
 
 ---
 
@@ -151,10 +196,18 @@ plans are rendered and published on their own.
 | GET / PUT | `/api/settings` | Read or update settings |
 | GET | `/api/youtube/channel` | Channel summary and uploads |
 | GET | `/api/youtube/analytics` | Daily views and stats of published Shorts |
+| GET | `/api/youtube/highlights` | Best moments of a video from its retention curve |
 | GET | `/api/youtube/auth` · `/api/youtube/callback` | OAuth flow |
 | POST | `/api/youtube/disconnect` | Revoke and delete the stored tokens |
 | GET | `/api/tools` | yt-dlp / FFmpeg detection (`?refresh=1` to re-check) |
 | POST | `/api/demo` | Load (`seed`) or remove (`clear`) demo plans |
+| GET / POST / PATCH / DELETE | `/api/ai` | List, add, update, activate or delete AI providers |
+| POST | `/api/ai/test` | Check the credentials of a provider |
+| GET / POST | `/api/ai/models` | Models offered by a provider |
+| POST | `/api/ai/generate` | `metadata` (titles, description, tags) or `clips` (clip ideas) |
+| POST | `/api/ai/chat` | Channel analyst chat |
+| GET / POST | `/api/agent` | Installed coding agents, run history, run an agent |
+| POST | `/api/mcp` | MCP server (JSON-RPC 2.0 over Streamable HTTP) |
 
 Example:
 
@@ -188,11 +241,13 @@ tests/               unit tests (node:test)
 
 ## 🔄 Roadmap
 
-The prioritized backlog lives in [docs/IDEAS.md](docs/IDEAS.md). Top three:
+The prioritized backlog lives in [docs/IDEAS.md](docs/IDEAS.md). Shipped recently: automatic
+highlight detection from audience retention, word-level captions, the AI Studio, the Dev Agent
+and the MCP server. Next ideas:
 
-1. Automatic highlight detection from audience-retention data
-2. Word-level animated captions
-3. AI-generated titles, descriptions and hashtags
+1. Thumbnail and cover generation for Shorts
+2. A/B testing of titles on the first hours of a Short
+3. Multi-channel workspaces
 
 ---
 
@@ -215,6 +270,12 @@ Keep it on your machine, or set `APP_PASSWORD` and put it behind HTTPS (for exam
 reverse proxy). OAuth tokens are stored in plain text in `.data/tokens.json`; the folder is
 git-ignored.
 
+* **AI keys** are stored server-side in `.data/ai.json` and are never sent to the browser.
+* **Dev Agent** (`ENABLE_DEV_AGENT`) can modify this repository: keep it off unless you need
+  it, and never enable it on a public instance.
+* **MCP** (`/api/mcp`) is read-only. Without `MCP_TOKEN` it is open to local clients; with
+  `APP_PASSWORD` set and no `MCP_TOKEN`, it stays behind the password.
+
 ---
 
 ## 🚧 Troubleshooting
@@ -226,6 +287,11 @@ git-ignored.
 | **"ffmpeg was not found"** | Install it or set `FFMPEG_PATH` |
 | **Clip download is disabled** | Set `ENABLE_CLIP_DOWNLOAD=true` in `.env.local` and restart |
 | **Caption not burned in** | This FFmpeg build has no `drawtext` filter, or no font was found: set `FONT_PATH` |
+| **Word-level captions missing** | The source has no captions and no script was given, or this FFmpeg build has no libass. Check the plan logs |
+| **"No AI provider is active"** | Add one in Settings → AI, or set `AI_BASE_URL`, `AI_API_KEY` and `AI_MODEL` |
+| **AI request fails with 401/403** | Wrong key or base URL: click **Test** in Settings → AI. Some gateways require a model that speaks the OpenAI protocol |
+| **Dev agent not available** | Set `ENABLE_DEV_AGENT=true`, install the agent CLI and restart the server |
+| **MCP client gets 401** | `MCP_TOKEN` is set: pass it as `Authorization: Bearer …` |
 | **Nothing is published automatically** | `ENABLE_AUTO_PUBLISH=true` **and** the scheduler enabled in Settings; check posting hours and the daily limit |
 | **Uploads fail with 403** | The OAuth consent screen is in *Testing* mode: add your account as a test user |
 | **Port already in use** | `npm run dev -- -p 3001` |

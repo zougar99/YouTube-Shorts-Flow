@@ -104,6 +104,8 @@ export async function PATCH(request: NextRequest, context: Context) {
     next.clip.endSec !== plan.clip.endSec ||
     next.clip.fit !== plan.clip.fit ||
     next.clip.caption !== plan.clip.caption ||
+    (next.clip.subtitles === true) !== (plan.clip.subtitles === true) ||
+    (next.clip.script ?? "") !== (plan.clip.script ?? "") ||
     next.source.type !== plan.source.type ||
     next.source.videoId !== plan.source.videoId ||
     next.source.path !== plan.source.path;

@@ -50,6 +50,10 @@ export interface PlanClip {
   privacy: Privacy;
   /** Optional text burned into the top of the clip. */
   caption: string;
+  /** Burn word-level captions (from the source captions, or from `script`). */
+  subtitles?: boolean;
+  /** Spoken text of the clip, used when the source has no captions. */
+  script?: string;
 }
 
 export interface PlanOutput {
@@ -168,4 +172,107 @@ export interface ToolsStatus {
   ytdlp: ToolInfo;
   ffmpeg: ToolInfo;
   ffmpegDrawtext: boolean;
+  /** libass is available: word-level captions can be burned in. */
+  ffmpegAss: boolean;
+}
+
+/* -------------------------------------------------------------------------- */
+/* AI                                                                         */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Wire protocol of an AI provider:
+ *   - "openai":     OpenAI-compatible /chat/completions (OpenAI, OpenRouter, Groq,
+ *                   Together, Mistral, DeepSeek, FreeLLMAPI, OpenCode Zen, Ollama…)
+ *   - "anthropic":  Anthropic Messages API
+ *   - "gemini":     Google Gemini generateContent API
+ */
+export type AiProviderKind = "openai" | "anthropic" | "gemini";
+
+export interface AiConnection {
+  id: string;
+  name: string;
+  kind: AiProviderKind;
+  baseUrl: string;
+  model: string;
+  apiKey: string;
+  createdAt: string;
+  lastTestedAt?: string;
+  lastTestOk?: boolean;
+  lastError?: string;
+  /** True for the connection built from environment variables. */
+  fromEnv?: boolean;
+}
+
+export interface AiSettings {
+  activeId: string | null;
+  connections: AiConnection[];
+}
+
+export interface AiMetadata {
+  titles: string[];
+  description: string;
+  tags: string[];
+  caption: string;
+}
+
+export interface AiClipSuggestion {
+  startSec: number;
+  endSec: number;
+  title: string;
+  reason: string;
+}
+
+export interface AiChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Dev agents                                                                 */
+/* -------------------------------------------------------------------------- */
+
+export type AgentId = "claude" | "codex" | "opencode" | "custom";
+export type AgentMode = "plan" | "edit";
+
+export interface AgentInfo {
+  id: AgentId;
+  label: string;
+  available: boolean;
+  command: string;
+  version?: string;
+}
+
+export interface AgentRun {
+  id: string;
+  agent: AgentId;
+  mode: AgentMode;
+  prompt: string;
+  output: string;
+  ok: boolean;
+  code: number;
+  startedAt: string;
+  durationMs: number;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Audience retention                                                         */
+/* -------------------------------------------------------------------------- */
+
+export interface RetentionPoint {
+  /** Position in the video, 0-1. */
+  ratio: number;
+  /** Fraction of viewers still watching at that position. */
+  watchRatio: number;
+  /** Performance compared with similar videos (1 = average). */
+  relative: number;
+}
+
+export interface Highlight {
+  startSec: number;
+  endSec: number;
+  /** Average watch ratio inside the window (0-1). */
+  score: number;
+  /** Difference with the average of the whole video. */
+  lift: number;
 }

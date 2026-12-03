@@ -162,18 +162,18 @@ export function QueueBoard({
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1 rounded-lg border border-zinc-800 bg-zinc-900 p-1">
+        <div className="flex flex-wrap gap-1 rounded-lg border border-line bg-surface p-1">
           {TABS.map((item) => (
             <button
               key={item.key}
               type="button"
               onClick={() => setTab(item.key)}
               className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
-                tab === item.key ? "bg-zinc-800 text-zinc-100" : "text-zinc-400 hover:text-zinc-200"
+                tab === item.key ? "bg-elevated text-fg" : "text-muted hover:text-fg-soft"
               }`}
             >
               {item.label}
-              <span className="ml-1.5 text-[11px] text-zinc-500">{counts[item.key]}</span>
+              <span className="ml-1.5 text-[11px] text-subtle">{counts[item.key]}</span>
             </button>
           ))}
         </div>
@@ -193,13 +193,13 @@ export function QueueBoard({
       </div>
 
       {message ? (
-        <p className="mb-4 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-zinc-300">
+        <p className="mb-4 rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg-soft">
           {message}
         </p>
       ) : null}
 
       {visible.length === 0 ? (
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/50">
+        <div className="rounded-xl border border-line bg-surface/50">
           <EmptyState
             title="No plans here"
             description="Create a clip in the Studio to get started."
@@ -224,15 +224,15 @@ export function QueueBoard({
             return (
               <article
                 key={plan.id}
-                className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/50"
+                className="overflow-hidden rounded-xl border border-line bg-surface/50"
               >
                 <div className="flex gap-4 p-4">
-                  <div className="relative h-28 w-16 shrink-0 overflow-hidden rounded-lg bg-zinc-800">
+                  <div className="relative h-28 w-16 shrink-0 overflow-hidden rounded-lg bg-elevated">
                     {posterUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={posterUrl} alt="" className="h-full w-full object-cover" />
                     ) : null}
-                    <span className="absolute bottom-1 left-1 rounded bg-black/80 px-1 py-0.5 font-mono text-[10px] text-zinc-100">
+                    <span className="absolute bottom-1 left-1 rounded bg-black/80 px-1 py-0.5 font-mono text-[10px] text-fg">
                       {formatDuration(length)}
                     </span>
                   </div>
@@ -240,18 +240,18 @@ export function QueueBoard({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <h3 className="truncate text-sm font-semibold text-zinc-100">
+                        <h3 className="truncate text-sm font-semibold text-fg">
                           {plan.clip.title}
                           {plan.demo ? (
                             <span
                               title="Sample plan: it cannot be rendered or published."
-                              className="ml-2 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300"
+                              className="ml-2 rounded bg-warn/15 px-1.5 py-0.5 text-[10px] font-medium text-warn-soft"
                             >
                               demo
                             </span>
                           ) : null}
                         </h3>
-                        <p className="mt-0.5 truncate text-xs text-zinc-400">
+                        <p className="mt-0.5 truncate text-xs text-muted">
                           {plan.source.title} · {formatDuration(plan.clip.startSec)} →{" "}
                           {formatDuration(plan.clip.endSec)} · {plan.clip.fit} · {plan.clip.privacy}
                         </p>
@@ -260,7 +260,7 @@ export function QueueBoard({
                     </div>
 
                     {plan.clip.description ? (
-                      <p className="mt-2 line-clamp-2 text-xs text-zinc-400">{plan.clip.description}</p>
+                      <p className="mt-2 line-clamp-2 text-xs text-muted">{plan.clip.description}</p>
                     ) : null}
 
                     {plan.clip.tags.length > 0 ? (
@@ -268,7 +268,7 @@ export function QueueBoard({
                         {plan.clip.tags.map((tag) => (
                           <span
                             key={tag}
-                            className="rounded bg-zinc-800 px-1.5 py-0.5 text-[11px] text-zinc-300"
+                            className="rounded bg-elevated px-1.5 py-0.5 text-[11px] text-fg-soft"
                           >
                             #{tag}
                           </span>
@@ -276,7 +276,7 @@ export function QueueBoard({
                       </div>
                     ) : null}
 
-                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400">
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
                       {plan.scheduledAt ? (
                         <span className="inline-flex items-center gap-1">
                           <Calendar className="h-3.5 w-3.5" />
@@ -298,13 +298,13 @@ export function QueueBoard({
 
                     {running ? (
                       <div className="mt-3">
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-800">
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-elevated">
                           <div
-                            className="h-full rounded-full bg-red-500 transition-all"
+                            className="h-full rounded-full bg-brand transition-all"
                             style={{ width: `${Math.max(4, plan.progress ?? 0)}%` }}
                           />
                         </div>
-                        <p className="mt-1 text-[11px] text-zinc-500">
+                        <p className="mt-1 text-[11px] text-subtle">
                           {plan.status === "downloading" ? "Downloading source" : null}
                           {plan.status === "cutting" ? "Cutting clip" : null}
                           {plan.status === "publishing" ? "Uploading to YouTube" : null}
@@ -314,7 +314,7 @@ export function QueueBoard({
                     ) : null}
 
                     {plan.status === "failed" && plan.error ? (
-                      <p className="mt-2 rounded-lg border border-red-900/60 bg-red-950/30 px-2.5 py-1.5 text-xs text-red-300">
+                      <p className="mt-2 rounded-lg border border-danger/40 bg-danger/20 px-2.5 py-1.5 text-xs text-danger-soft">
                         {plan.error}
                       </p>
                     ) : null}
@@ -325,7 +325,7 @@ export function QueueBoard({
                           type="datetime-local"
                           value={scheduleValue}
                           onChange={(event) => setScheduleValue(event.target.value)}
-                          className="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-100"
+                          className="rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-xs text-fg"
                         />
                         <button
                           type="button"
@@ -470,7 +470,7 @@ export function QueueBoard({
                           if (!window.confirm(`Delete "${plan.clip.title}"?`)) return;
                           void call(plan.id, `/api/plans/${plan.id}`, { method: "DELETE" }, "Plan deleted.");
                         }}
-                        className={`${buttonStyles.ghost} ml-auto text-red-300`}
+                        className={`${buttonStyles.ghost} ml-auto text-danger-soft`}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         Delete
@@ -489,7 +489,7 @@ export function QueueBoard({
                 </div>
 
                 {expanded ? (
-                  <div className="border-t border-zinc-800 bg-zinc-950/60 p-4">
+                  <div className="border-t border-line bg-bg/60 p-4">
                     <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
                       <div>
                         {plan.output ? (
@@ -501,23 +501,23 @@ export function QueueBoard({
                             className="aspect-[9/16] w-full rounded-lg bg-black"
                           />
                         ) : (
-                          <p className="text-xs text-zinc-500">
+                          <p className="text-xs text-subtle">
                             No rendered clip yet. Approve the plan and run the pipeline to generate it.
                           </p>
                         )}
                       </div>
                       <div>
-                        <p className="mb-2 text-xs font-medium text-zinc-400">Log</p>
+                        <p className="mb-2 text-xs font-medium text-muted">Log</p>
                         <ul className="max-h-56 space-y-1 overflow-y-auto font-mono text-[11px]">
                           {plan.logs.map((entry, index) => (
                             <li
                               key={`${entry.at}-${index}`}
                               className={
                                 entry.level === "error"
-                                  ? "text-red-300"
+                                  ? "text-danger-soft"
                                   : entry.level === "warn"
-                                    ? "text-amber-300"
-                                    : "text-zinc-400"
+                                    ? "text-warn-soft"
+                                    : "text-muted"
                               }
                             >
                               {formatDateTime(entry.at, timeZone)} · {entry.message}

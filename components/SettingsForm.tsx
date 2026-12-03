@@ -83,18 +83,18 @@ export function SettingsForm({ initial }: { initial: Settings }) {
   };
 
   const inputClass =
-    "w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none placeholder:text-zinc-500 focus:border-zinc-600";
-  const labelClass = "mb-1.5 block text-xs font-medium text-zinc-300";
+    "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg outline-none placeholder:text-subtle focus:border-line-strong";
+  const labelClass = "mb-1.5 block text-xs font-medium text-fg-soft";
 
   return (
     <div className="space-y-6">
-      <section className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
+      <section className="rounded-xl border border-line bg-surface/50 p-4">
         <h2 className="text-sm font-semibold">Scheduler</h2>
-        <p className="mt-1 text-xs text-zinc-400">
+        <p className="mt-1 text-xs text-muted">
           When enabled, approved plans are rendered automatically and published in the allowed hours.
         </p>
 
-        <label className="mt-4 flex cursor-pointer items-center gap-2 text-sm text-zinc-200">
+        <label className="mt-4 flex cursor-pointer items-center gap-2 text-sm text-fg-soft">
           <input
             type="checkbox"
             checked={enabled}
@@ -165,7 +165,7 @@ export function SettingsForm({ initial }: { initial: Settings }) {
         </div>
       </section>
 
-      <section className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
+      <section className="rounded-xl border border-line bg-surface/50 p-4">
         <h2 className="text-sm font-semibold">Clip defaults</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           <div>
@@ -214,9 +214,9 @@ export function SettingsForm({ initial }: { initial: Settings }) {
         </div>
       </section>
 
-      <section className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
+      <section className="rounded-xl border border-line bg-surface/50 p-4">
         <h2 className="text-sm font-semibold">Read-only channel (API key mode)</h2>
-        <p className="mt-1 text-xs text-zinc-400">
+        <p className="mt-1 text-xs text-muted">
           With YOUTUBE_API_KEY set, this channel id (or @handle / URL) is used to list uploads and
           views without OAuth. Uploading always requires a connected account.
         </p>
@@ -240,8 +240,8 @@ export function SettingsForm({ initial }: { initial: Settings }) {
           <Save className="h-4 w-4" />
           {saving ? "Saving…" : "Save settings"}
         </button>
-        {message ? <span className="text-xs text-emerald-400">{message}</span> : null}
-        {error ? <span className="text-xs text-red-400">{error}</span> : null}
+        {message ? <span className="text-xs text-ok-soft">{message}</span> : null}
+        {error ? <span className="text-xs text-brand-soft">{error}</span> : null}
       </div>
     </div>
   );

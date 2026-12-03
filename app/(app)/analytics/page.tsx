@@ -1,55 +1,23 @@
 import { BarChart3, Info } from "lucide-react";
 import Link from "next/link";
+import { AreaChart } from "@/components/charts";
 import { Card, CardHeader, DemoBanner, EmptyState, PageHeader } from "@/components/ui";
 import { loadAnalyticsData } from "@/lib/data";
 import { formatCount, formatDate, formatDuration } from "@/lib/format";
 import { getSettings } from "@/lib/store";
-import type { AnalyticsPoint } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Analytics" };
 
-function DailyViewsChart({ series }: { series: AnalyticsPoint[] }) {
-  if (series.length === 0) return null;
-  const width = 720;
-  const height = 190;
-  const padding = 8;
-  const baseline = height - 22;
-  const max = Math.max(...series.map((point) => point.views), 1);
-  const barWidth = (width - padding * 2) / series.length;
-
-  return (
-    <svg
-      viewBox={`0 0 ${width} ${height}`}
-      className="h-48 w-full"
-      role="img"
-      aria-label="Daily views over the last 28 days"
-    >
-      {series.map((point, index) => {
-        const barHeight = Math.max(2, (point.views / max) * (baseline - 8));
-        return (
-          <rect
-            key={point.day}
-            x={padding + index * barWidth + 1}
-            y={baseline - barHeight}
-            width={Math.max(1, barWidth - 2)}
-            height={barHeight}
-            rx={2}
-            className="fill-red-500/80"
-          >
-            <title>{`${point.day}: ${formatCount(point.views)} views`}</title>
-          </rect>
-        );
-      })}
-      <text x={padding} y={height - 6} className="fill-zinc-500 text-[10px]">
-        {series[0].day}
-      </text>
-      <text x={width - padding} y={height - 6} textAnchor="end" className="fill-zinc-500 text-[10px]">
-        {series[series.length - 1].day}
-      </text>
-    </svg>
-  );
+function shortDay(day: string): string {
+  const date = new Date(`${day}T12:00:00Z`);
+  if (Number.isNaN(date.getTime())) return day;
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }).format(date);
 }
 
 export default async function AnalyticsPage() {
@@ -71,44 +39,70 @@ export default async function AnalyticsPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card className="p-4">
-          <p className="text-sm text-zinc-400">Views (28 days)</p>
+          <p className="text-sm text-muted">Views (28 days)</p>
           <p className="mt-2 text-2xl font-semibold">{formatCount(views28)}</p>
         </Card>
         <Card className="p-4">
-          <p className="text-sm text-zinc-400">Watch time (28 days)</p>
+          <p className="text-sm text-muted">Watch time (28 days)</p>
           <p className="mt-2 text-2xl font-semibold">{formatCount(watchHours)} h</p>
         </Card>
         <Card className="p-4">
-          <p className="text-sm text-zinc-400">Subscribers gained (28 days)</p>
+          <p className="text-sm text-muted">Subscribers gained (28 days)</p>
           <p className="mt-2 text-2xl font-semibold">{formatCount(subscribers28)}</p>
         </Card>
         <Card className="p-4">
-          <p className="text-sm text-zinc-400">Shorts published here</p>
+          <p className="text-sm text-muted">Shorts published here</p>
           <p className="mt-2 text-2xl font-semibold">{data.totals.count}</p>
-          <p className="mt-1 text-xs text-zinc-500">
+          <p className="mt-1 text-xs text-subtle">
             {formatCount(data.totals.views)} views · {formatCount(data.totals.likes)} likes
           </p>
         </Card>
       </div>
 
-      <Card className="mt-6">
-        <CardHeader title="Daily views" description="Last 28 days" />
-        <div className="p-4">
-          {data.analytics.available ? (
-            <DailyViewsChart series={series} />
-          ) : (
-            <div className="flex items-start gap-3 text-sm text-zinc-400">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" />
-              <p>
-                {data.analytics.reason}{" "}
-                <Link href="/settings" className="text-red-400 hover:text-red-300">
-                  Open settings
-                </Link>
-              </p>
+      {data.analytics.available ? (
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          <Card>
+            <CardHeader
+              title="Daily views"
+              description={`Last ${series.length} days · ${formatCount(views28)} in total`}
+            />
+            <div className="p-4">
+              <AreaChart
+                points={series.map((point) => ({ label: shortDay(point.day), value: point.views }))}
+                format={(value) => formatCount(value)}
+              />
             </div>
-          )}
+          </Card>
+          <Card>
+            <CardHeader
+              title="Subscribers gained"
+              description={`Last ${series.length} days · ${formatCount(subscribers28)} in total`}
+            />
+            <div className="p-4">
+              <AreaChart
+                points={series.map((point) => ({
+                  label: shortDay(point.day),
+                  value: point.subscribers,
+                }))}
+                tone="ok"
+                format={(value) => formatCount(value)}
+              />
+            </div>
+          </Card>
         </div>
-      </Card>
+      ) : (
+        <Card className="mt-6 p-4">
+          <div className="flex items-start gap-3 text-sm text-muted">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-subtle" />
+            <p>
+              {data.analytics.reason}{" "}
+              <Link href="/settings" className="text-brand-soft hover:opacity-80">
+                Open settings
+              </Link>
+            </p>
+          </div>
+        </Card>
+      )}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card>
@@ -120,14 +114,14 @@ export default async function AnalyticsPage() {
               {data.topVideos.map((video) => (
                 <li key={video.id}>
                   <div className="flex items-center justify-between gap-3 text-xs">
-                    <span className="truncate text-zinc-200">{video.title}</span>
-                    <span className="shrink-0 text-zinc-400">
+                    <span className="truncate text-fg-soft">{video.title}</span>
+                    <span className="shrink-0 text-muted">
                       {formatCount(video.views)} · {formatDuration(video.durationSec)}
                     </span>
                   </div>
-                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-zinc-800">
+                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-elevated">
                     <div
-                      className="h-full rounded-full bg-red-500/80"
+                      className="h-full rounded-full bg-brand/80"
                       style={{ width: `${Math.max(2, (video.views / topMax) * 100)}%` }}
                     />
                   </div>
@@ -147,7 +141,7 @@ export default async function AnalyticsPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-zinc-800 text-xs uppercase text-zinc-500">
+                <thead className="border-b border-line text-xs uppercase text-subtle">
                   <tr>
                     <th className="px-4 py-2">Title</th>
                     <th className="px-4 py-2">Published</th>
@@ -156,10 +150,10 @@ export default async function AnalyticsPage() {
                     <th className="px-4 py-2 text-right">Comments</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-800">
+                <tbody className="divide-y divide-line">
                   {data.published.map(({ plan, stats }) => (
                     <tr key={plan.id}>
-                      <td className="max-w-48 truncate px-4 py-2 text-zinc-100">
+                      <td className="max-w-48 truncate px-4 py-2 text-fg">
                         {plan.published ? (
                           <a
                             href={plan.published.url}
@@ -173,7 +167,7 @@ export default async function AnalyticsPage() {
                           plan.clip.title
                         )}
                       </td>
-                      <td className="px-4 py-2 text-xs text-zinc-400">
+                      <td className="px-4 py-2 text-xs text-muted">
                         {plan.published ? formatDate(plan.published.publishedAt, timezone) : "—"}
                       </td>
                       <td className="px-4 py-2 text-right">{stats ? formatCount(stats.views) : "—"}</td>
