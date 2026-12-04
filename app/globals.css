@@ -1,0 +1,114 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. Every colour used by the UI goes through one of the semantic
+ * tokens below, so the whole app can switch between the light and the dark
+ * theme by toggling the `dark` class on <html>.
+ */
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --color-bg: var(--sf-bg);
+  --color-surface: var(--sf-surface);
+  --color-elevated: var(--sf-elevated);
+  --color-line: var(--sf-line);
+  --color-line-strong: var(--sf-line-strong);
+  --color-fg: var(--sf-fg);
+  --color-fg-soft: var(--sf-fg-soft);
+  --color-muted: var(--sf-muted);
+  --color-subtle: var(--sf-subtle);
+  --color-brand: var(--sf-brand);
+  --color-brand-soft: var(--sf-brand-soft);
+  --color-info: var(--sf-info);
+  --color-info-soft: var(--sf-info-soft);
+  --color-progress: var(--sf-progress);
+  --color-progress-soft: var(--sf-progress-soft);
+  --color-ok: var(--sf-ok);
+  --color-ok-soft: var(--sf-ok-soft);
+  --color-warn: var(--sf-warn);
+  --color-warn-soft: var(--sf-warn-soft);
+  --color-danger: var(--sf-danger);
+  --color-danger-soft: var(--sf-danger-soft);
+}
+
+:root {
+  color-scheme: light;
+  --sf-bg: #f5f6f8;
+  --sf-surface: #ffffff;
+  --sf-elevated: #eceef2;
+  --sf-line: #e2e5ea;
+  --sf-line-strong: #cdd2d9;
+  --sf-fg: #14161a;
+  --sf-fg-soft: #2d3138;
+  --sf-muted: #5c636e;
+  --sf-subtle: #868d98;
+  --sf-brand: #dc2626;
+  --sf-brand-soft: #b91c1c;
+  --sf-info: #0ea5e9;
+  --sf-info-soft: #0369a1;
+  --sf-progress: #6366f1;
+  --sf-progress-soft: #4338ca;
+  --sf-ok: #10b981;
+  --sf-ok-soft: #047857;
+  --sf-warn: #f59e0b;
+  --sf-warn-soft: #92400e;
+  --sf-danger: #ef4444;
+  --sf-danger-soft: #b91c1c;
+  --sf-shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 8px 24px -12px rgb(15 23 42 / 0.12);
+}
+
+.dark {
+  color-scheme: dark;
+  --sf-bg: #09090b;
+  --sf-surface: #111114;
+  --sf-elevated: #27272a;
+  --sf-line: #222226;
+  --sf-line-strong: #3f3f46;
+  --sf-fg: #f4f4f5;
+  --sf-fg-soft: #d4d4d8;
+  --sf-muted: #a1a1aa;
+  --sf-subtle: #71717a;
+  --sf-brand: #dc2626;
+  --sf-brand-soft: #f87171;
+  --sf-info: #0ea5e9;
+  --sf-info-soft: #7dd3fc;
+  --sf-progress: #6366f1;
+  --sf-progress-soft: #a5b4fc;
+  --sf-ok: #10b981;
+  --sf-ok-soft: #6ee7b7;
+  --sf-warn: #f59e0b;
+  --sf-warn-soft: #fcd34d;
+  --sf-danger: #ef4444;
+  --sf-danger-soft: #fca5a5;
+  --sf-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 28px -14px rgb(0 0 0 / 0.6);
+}
+
+@layer base {
+  body {
+    background-color: var(--sf-bg);
+    color: var(--sf-fg);
+    font-family: var(--font-sans);
+  }
+
+  ::selection {
+    background-color: color-mix(in oklab, var(--sf-brand) 35%, transparent);
+  }
+
+  /* Form controls follow the theme. */
+  input,
+  select,
+  textarea {
+    accent-color: var(--sf-brand);
+  }
+}
+
+/* Thin scrollbars for log panels and long lists. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--sf-line-strong) transparent;
+}
+
+.sf-card-shadow {
+  box-shadow: var(--sf-shadow);
+}
