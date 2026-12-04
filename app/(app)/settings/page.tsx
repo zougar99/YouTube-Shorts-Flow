@@ -1,5 +1,6 @@
 import { CheckCircle2, Link2, ShieldAlert, XCircle } from "lucide-react";
 import { AiSettings } from "@/components/AiSettings";
+import { BackupCard } from "@/components/BackupCard";
 import { DemoDataButtons, DisconnectButton } from "@/components/ConnectionActions";
 import { SettingsForm } from "@/components/SettingsForm";
 import { ToolsCard } from "@/components/ToolsCard";
@@ -139,6 +140,8 @@ export default async function SettingsPage(props: {
               Data directory: <span className="font-mono">{status.env.dataDir}</span>
             </p>
           </Card>
+
+          <BackupCard />
 
           <Card>
             <CardHeader title="Demo data" description="Sample plans to explore the interface" />

@@ -18,6 +18,8 @@ interface DevAgentProps {
   enabled: boolean;
   agents: AgentInfo[];
   runs: AgentRun[];
+  /** Prompt pre-filled from the Ideas page. */
+  initialPrompt?: string;
   mcp: {
     tokenRequired: boolean;
     tokenHint: string;
@@ -70,7 +72,13 @@ function CodeBlock({ label, code }: { label: string; code: string }) {
   );
 }
 
-export function DevAgent({ enabled, agents: initialAgents, runs: initialRuns, mcp }: DevAgentProps) {
+export function DevAgent({
+  enabled,
+  agents: initialAgents,
+  runs: initialRuns,
+  initialPrompt = "",
+  mcp,
+}: DevAgentProps) {
   const origin = useOrigin();
   const endpoint = `${origin}/api/mcp`;
 
@@ -80,7 +88,7 @@ export function DevAgent({ enabled, agents: initialAgents, runs: initialRuns, mc
     initialAgents.find((item) => item.available)?.id ?? "claude",
   );
   const [mode, setMode] = useState<AgentMode>("plan");
-  const [prompt, setPrompt] = useState("");
+  const [prompt, setPrompt] = useState(initialPrompt);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

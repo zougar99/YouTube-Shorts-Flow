@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { resolveCaptionSettings } from "./captions";
 import { env, systemTimeZone } from "./env";
 import type {
   ActivityEntry,
@@ -9,6 +10,7 @@ import type {
   AiProviderKind,
   AiSettings,
   ClipPlan,
+  Idea,
   LogLevel,
   PlanClip,
   PlanSource,
@@ -19,10 +21,11 @@ import type {
  * Tiny file-based store. Everything lives under DATA_DIR (default ./.data):
  *
  *   tokens.json    OAuth credentials
- *   settings.json  scheduler + defaults
+ *   settings.json  scheduler + defaults + caption style
  *   plans.json     clip plans
  *   activity.json  activity feed
  *   ai.json        AI provider connections (API keys)
+ *   ideas.json     the user's ideas and their mixes
  *   agent-runs.json  history of the dev agent
  *   work/<planId>/ downloaded sources, rendered clips, posters
  *
@@ -191,6 +194,7 @@ export function defaultSettings(): Settings {
       clipSeconds: 45,
       fit: "crop",
     },
+    captions: resolveCaptionSettings(),
     channelId: env.youtubeChannelId,
   };
 }
@@ -206,6 +210,7 @@ export async function getSettings(): Promise<Settings> {
       timezone: timezone && timezone.length > 0 ? timezone : defaults.scheduler.timezone,
     },
     defaults: { ...defaults.defaults, ...stored.defaults },
+    captions: resolveCaptionSettings(stored.captions),
     channelId: stored.channelId ?? defaults.channelId,
   };
 }
@@ -216,6 +221,7 @@ export async function updateSettings(patch: Partial<Settings>): Promise<Settings
     const next: Settings = {
       scheduler: { ...current.scheduler, ...patch.scheduler },
       defaults: { ...current.defaults, ...patch.defaults },
+      captions: resolveCaptionSettings({ ...current.captions, ...patch.captions }),
       channelId: patch.channelId ?? current.channelId,
     };
     if (!next.scheduler.timezone) next.scheduler.timezone = systemTimeZone();
@@ -435,5 +441,100 @@ export async function appendAgentRun(run: AgentRun): Promise<void> {
     const runs = await readJson<AgentRun[]>(AGENT_RUNS_FILE(), []);
     runs.push(run);
     await writeJson(AGENT_RUNS_FILE(), runs.slice(-AGENT_RUNS_LIMIT));
+  });
+}
+
+/* -------------------------------------------------------------------------- */
+/* Ideas                                                                      */
+/* -------------------------------------------------------------------------- */
+
+const IDEAS_FILE = () => dataPath("ideas.json");
+
+export interface IdeaInput {
+  title: string;
+  notes?: string;
+  category: Idea["category"];
+  impact: Idea["impact"];
+  source?: Idea["source"];
+  backlogId?: string;
+}
+
+export async function listIdeas(): Promise<Idea[]> {
+  const ideas = await readJson<Idea[]>(IDEAS_FILE(), []);
+  return ideas.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export async function getIdea(id: string): Promise<Idea | null> {
+  const ideas = await readJson<Idea[]>(IDEAS_FILE(), []);
+  return ideas.find((idea) => idea.id === id) ?? null;
+}
+
+export async function createIdea(input: IdeaInput): Promise<Idea> {
+  return withLock("ideas", async () => {
+    const now = new Date().toISOString();
+    const idea: Idea = {
+      id: randomUUID(),
+      createdAt: now,
+      updatedAt: now,
+      title: input.title,
+      notes: input.notes ?? "",
+      category: input.category,
+      impact: input.impact,
+      status: "inbox",
+      source: input.source ?? "user",
+      ...(input.backlogId ? { backlogId: input.backlogId } : {}),
+      mixes: [],
+    };
+    const ideas = await readJson<Idea[]>(IDEAS_FILE(), []);
+    ideas.push(idea);
+    await writeJson(IDEAS_FILE(), ideas);
+    return idea;
+  });
+}
+
+/** Applies a partial update. Returns null when the idea does not exist. */
+export async function updateIdea(
+  id: string,
+  patch: Partial<Omit<Idea, "id" | "createdAt">>,
+): Promise<Idea | null> {
+  return withLock("ideas", async () => {
+    const ideas = await readJson<Idea[]>(IDEAS_FILE(), []);
+    const idea = ideas.find((candidate) => candidate.id === id);
+    if (!idea) return null;
+    Object.assign(idea, patch, { updatedAt: new Date().toISOString() });
+    await writeJson(IDEAS_FILE(), ideas);
+    return idea;
+  });
+}
+
+export async function deleteIdea(id: string): Promise<boolean> {
+  return withLock("ideas", async () => {
+    const ideas = await readJson<Idea[]>(IDEAS_FILE(), []);
+    const remaining = ideas.filter((idea) => idea.id !== id);
+    if (remaining.length === ideas.length) return false;
+    await writeJson(IDEAS_FILE(), remaining);
+    return true;
+  });
+}
+
+/** Upserts plans by id (restore from a backup). Returns how many were written. */
+export async function importPlans(incoming: ClipPlan[]): Promise<number> {
+  return withLock("plans", async () => {
+    const plans = await readJson<ClipPlan[]>(PLANS_FILE(), []);
+    const byId = new Map(plans.map((plan) => [plan.id, plan]));
+    for (const plan of incoming) byId.set(plan.id, plan);
+    await writeJson(PLANS_FILE(), [...byId.values()]);
+    return incoming.length;
+  });
+}
+
+/** Upserts ideas by id (restore from a backup). Returns how many were written. */
+export async function importIdeas(incoming: Idea[]): Promise<number> {
+  return withLock("ideas", async () => {
+    const ideas = await readJson<Idea[]>(IDEAS_FILE(), []);
+    const byId = new Map(ideas.map((idea) => [idea.id, idea]));
+    for (const idea of incoming) byId.set(idea.id, idea);
+    await writeJson(IDEAS_FILE(), [...byId.values()]);
+    return incoming.length;
   });
 }

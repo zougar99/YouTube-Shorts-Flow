@@ -272,3 +272,61 @@ export async function analystReply(
   ];
   return chatCompletion(connection, messages, { temperature: 0.4, maxTokens: 1200 });
 }
+
+/* -------------------------------------------------------------------------- */
+/* Idea mixer                                                                 */
+/* -------------------------------------------------------------------------- */
+
+export interface IdeaMixProposal {
+  title: string;
+  rationale: string;
+}
+
+/**
+ * Mixes one idea with the built-in backlog: the model combines both into
+ * concrete, small improvements. Falls back to an empty list when the answer
+ * cannot be parsed (the caller then uses the local matcher).
+ */
+export async function mixIdeaWithAi(
+  connection: AiConnection,
+  idea: { title: string; notes: string; category: string; impact: string },
+  backlog: { title: string; description: string }[],
+): Promise<IdeaMixProposal[]> {
+  const prompt = [
+    "A creator wrote this idea for their YouTube Shorts app. Mix it with the closest suggestions from the backlog (or with your own) and propose concrete improvements.",
+    "",
+    `Idea: ${idea.title}`,
+    `Category: ${idea.category} · Impact: ${idea.impact}`,
+    idea.notes.trim() ? `Details: ${idea.notes.trim().slice(0, 1500)}` : "Details: (none)",
+    "",
+    "Backlog:",
+    ...backlog.map((item) => `- ${item.title}: ${item.description}`),
+    "",
+    'Return JSON only, with this exact shape: {"mixes":[{"title":"…","rationale":"…"}]}',
+    "Rules:",
+    "- exactly 3 mixes, each one a small, actionable change that combines the idea with a backlog suggestion or adds something new;",
+    "- title: at most 80 characters, no numbering;",
+    "- rationale: one sentence (at most 200 characters) explaining the benefit;",
+    "- same language as the idea.",
+  ].join("\n");
+
+  const text = await chatCompletion(
+    connection,
+    [
+      { role: "system", content: SYSTEM },
+      { role: "user", content: prompt },
+    ],
+    { temperature: 0.7, maxTokens: 700 },
+  );
+
+  const data = asRecord(extractJson(text));
+  const raw = Array.isArray(data.mixes) ? data.mixes : [];
+  const mixes: IdeaMixProposal[] = [];
+  for (const item of raw) {
+    const record = asRecord(item);
+    const title = cleanText(record.title, 90);
+    if (!title) continue;
+    mixes.push({ title, rationale: cleanText(record.rationale, 220) });
+  }
+  return mixes.slice(0, 3);
+}

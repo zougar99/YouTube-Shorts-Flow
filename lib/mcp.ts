@@ -1,7 +1,7 @@
 import { env } from "./env";
 import { fetchAnalytics, fetchChannelSummary, fetchUploads } from "./youtube";
 import { getTools } from "./tools";
-import { getSettings, listPlans } from "./store";
+import { getSettings, listIdeas, listPlans } from "./store";
 import { countByStatus } from "./data";
 import type { ClipPlan, VideoSummary } from "./types";
 
@@ -133,6 +133,38 @@ export const MCP_TOOLS: ToolDefinition[] = [
     run: async () => getSettings(),
   },
   {
+    name: "list_ideas",
+    description:
+      "Ideas written by the user in the Ideas page, with the suggestions they were mixed with.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        status: {
+          type: "string",
+          description: "Optional status filter: inbox, planned, doing, done or dropped.",
+        },
+      },
+      additionalProperties: false,
+    },
+    run: async (args) => {
+      const ideas = await listIdeas();
+      const status = typeof args.status === "string" ? args.status : "";
+      const filtered = status ? ideas.filter((idea) => idea.status === status) : ideas;
+      return {
+        count: filtered.length,
+        ideas: filtered.map((idea) => ({
+          id: idea.id,
+          title: idea.title,
+          notes: idea.notes,
+          category: idea.category,
+          impact: idea.impact,
+          status: idea.status,
+          mixes: idea.mixes.map((mix) => ({ title: mix.title, rationale: mix.rationale })),
+        })),
+      };
+    },
+  },
+  {
     name: "get_status",
     description: "Health of the app: data mode, pipeline tools (yt-dlp, ffmpeg) and environment flags.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
@@ -186,7 +218,7 @@ export async function handleMcpMessage(message: JsonRpcRequest): Promise<JsonRpc
           ? String(params.protocolVersion)
           : MCP_PROTOCOL_VERSION,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "shorts-flow", version: "0.3.0" },
+        serverInfo: { name: "shorts-flow", version: "0.4.0" },
         instructions:
           "Read-only access to a YouTube channel, its analytics and the Shorts pipeline of Shorts Flow.",
       });

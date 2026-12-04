@@ -11,7 +11,8 @@ optionally burns a caption, and uploads it through the official YouTube Data API
 │  Pages (Server Components)            API Route Handlers                     │
 │  /  /channel  /studio  /queue         /api/status  /api/plans  /api/settings │
 │  /calendar  /analytics  /settings     /api/plans/[id]/run  /api/scheduler/run│
-│  /ai  /dev                            /api/ai/*  /api/agent  /api/mcp        │
+│  /ai  /dev  /ideas                    /api/ai/*  /api/agent  /api/mcp        │
+│                                       /api/ideas/*  /api/backup              │
 │                                                                              │
 │  instrumentation.ts ──► scheduler.ts ──► pipeline.ts ──► tools.ts            │
 │        (server boot)     (1 min tick)    (jobs)     (yt-dlp, ffmpeg, libass) │
@@ -22,7 +23,7 @@ optionally burns a caption, and uploads it through the official YouTube Data API
 │  ai.ts ──► any LLM provider        mcp.ts ──► coding agents (read-only)      │
 │  agent.ts ──► Claude Code / Codex / OpenCode (CLI, ENABLE_DEV_AGENT)         │
 │                                                                              │
-│  store.ts ──► .data/ (tokens, settings, plans, activity, ai, agent-runs)     │
+│  store.ts ──► .data/ (tokens, settings, plans, activity, ai, ideas, runs)    │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -40,6 +41,8 @@ optionally burns a caption, and uploads it through the official YouTube Data API
 | **Provider keys stay on the server** | Connections live in `.data/ai.json`; the API only returns a masked hint. The browser never sees a key. |
 | **MCP server for coding agents** (`/api/mcp`) | Claude Code, Codex and OpenCode can read the channel and the pipeline through a standard protocol instead of screen-scraping the UI. Read-only tools only: no publishing, no file writes. |
 | **Dev agent behind a flag** (`ENABLE_DEV_AGENT`) | Running a coding agent on the repository can change files. It is off by default, never uses a shell, and defaults to a read-only mode. |
+| **The idea mixer works without an LLM** (`lib/ideas.ts`) | Suggestions must be available even when no provider is connected: keyword matching against the built-in backlog is the default, the LLM is an upgrade. |
+| **Backups never contain secrets** (`/api/backup`) | A backup is a plain JSON file meant to be shared or stored anywhere: it holds plans, ideas and settings, never OAuth tokens or AI keys. |
 
 ## Data model
 
@@ -60,10 +63,11 @@ Storage layout:
 ```
 .data/
   tokens.json          OAuth credentials (git-ignored, never leaves the machine)
-  settings.json        scheduler + defaults + read-only channel id
+  settings.json        scheduler + defaults + caption style + read-only channel id
   plans.json           all clip plans
   activity.json        activity feed (last 200 entries)
   ai.json              AI provider connections (API keys stay on the server)
+  ideas.json           ideas written by the user and the suggestions they were mixed with
   agent-runs.json      history of the dev agent (last 20 runs)
   work/<planId>/       source.mp4, source.<lang>.json3, output.mp4, poster.jpg,
                        caption.txt, captions.ass
@@ -84,7 +88,9 @@ Storage layout:
      tracks of the source (`yt-dlp --write-auto-subs --sub-format json3`, word-timed) are
      clipped to the range; when the source has none, the script typed by the user is aligned
      on the speech segments found with `silencedetect`. The ASS file shows a few words at a
-     time and highlights the one being spoken.
+     time and highlights the one being spoken. The look (preset, font size, words per line,
+     highlight colour, position, uppercase) comes from `settings.captions`
+     (`captionAssOptions()` in `lib/captions.ts`).
 3. **Poster** – a small JPEG frame is extracted for the queue preview.
 
 `publishPlan(id)` uploads the rendered file with `videos.insert` (multipart, resumable) and
@@ -92,6 +98,13 @@ stores the resulting video id. Titles get ` #Shorts` appended when there is room
 
 Both steps persist progress (`0-100`) and log lines on the plan; failures set the plan to
 `failed` with the error message so it can be retried.
+
+## Duplicate guard
+
+`findOverlaps()` (`lib/duplicates.ts`, pure) compares the range being edited with the existing
+plans of the same source video (or the same local file). The Studio shows a warning for every
+clip that shares more than half a second, and "Create drafts" skips the suggested moments that
+are already planned. It is a guard, not a lock: a moment can still be cut again on purpose.
 
 ## Scheduler
 
@@ -120,21 +133,43 @@ uses a deterministic sample curve.
   base URL normalization, key masking, `chatCompletion`, `listModels`, `testConnection` and a
   tolerant `extractJson`.
 * `lib/ai-skills.ts` – the features, each with a strict JSON contract and defensive parsing:
-  clip metadata, clip ideas, and the channel analyst (a compact snapshot of the channel, the
-  pipeline and the schedule is injected as context).
+  clip metadata, clip ideas, the channel analyst (a compact snapshot of the channel, the
+  pipeline and the schedule is injected as context) and the idea mixer.
 * `lib/ai-server.ts` – connection lookup, error mapping and a per-process rate limit (20
   requests per minute) that protects the API key.
 * Routes: `/api/ai` (CRUD + activation), `/api/ai/test`, `/api/ai/models`, `/api/ai/generate`,
   `/api/ai/chat`.
+
+## Ideas
+
+`lib/ideas.ts` is pure and shared by the server and the browser:
+
+* `BACKLOG` – the suggestions shipped with the app (category, effort, impact, keywords);
+* `matchBacklog()` – ranks the suggestions for an idea (keyword hits count double, shared words
+  once, a small bonus for the category; weak matches are dropped and the list is completed with
+  the best items of the same category);
+* `mixIdeaLocally()` – the mixer used when no LLM is connected, or when the model fails;
+* `ideaPrompt()` – turns an idea and its mixes into a task for the Dev Agent (`/dev?prompt=…`).
+
+`POST /api/ideas/[id]/mix` calls `mixIdeaWithAi()` when a provider is active and falls back to
+the local matcher otherwise; the response says which one was used (`mode`).
+
+## Backup
+
+`GET /api/backup` returns `{ app, version, exportedAt, settings, plans, ideas }` as a download.
+`POST /api/backup` validates every item (a plan without a rights confirmation, with a reversed
+range or an unknown status is skipped; a plan that was running is restored as `approved`) and
+upserts plans and ideas by id. Tokens and AI keys are never read.
 
 ## Dev agent and MCP
 
 * `lib/agent.ts` – detects Claude Code (`claude`), Codex (`codex`) and OpenCode (`opencode`)
   and runs them in the repository root through `runProcess` (no shell, 10-minute timeout).
   *Plan* mode maps to `--permission-mode plan` / `--sandbox read-only` / `--agent plan`.
-* `lib/mcp.ts` – stateless MCP server (Streamable HTTP, JSON-RPC 2.0) with six read-only
-  tools. `MCP_TOKEN` adds a bearer check; `APP_PASSWORD` keeps protecting the endpoint while
-  no token is set.
+* `lib/mcp.ts` – stateless MCP server (Streamable HTTP, JSON-RPC 2.0) with read-only tools
+  (`get_channel`, `list_videos`, `get_analytics`, `list_plans`, `list_ideas`, `get_settings`,
+  `get_status`). `MCP_TOKEN` adds a bearer check; `APP_PASSWORD` keeps protecting the endpoint
+  while no token is set.
 
 ## YouTube integration
 
@@ -163,5 +198,6 @@ Results are cached in memory for 60 s to keep quota usage low.
 ## Limits
 
 * Single Node process: do not run several instances against the same `.data` directory.
-* Rendered clips live on local disk; deleting a plan deletes its work directory.
+* Rendered clips live on local disk; deleting a plan deletes its work directory. A backup
+  restores the plans, not the rendered files: they are rendered again when missing.
 * yt-dlp and ffmpeg must be installed on the host.

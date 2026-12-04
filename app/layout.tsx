@@ -12,6 +12,14 @@ export const metadata: Metadata = {
   description:
     "Turn your long-form videos into YouTube Shorts: clip, caption, schedule and publish from a self-hosted dashboard.",
   applicationName: "Shorts Flow",
+  appleWebApp: {
+    capable: true,
+    title: "Shorts Flow",
+    statusBarStyle: "black-translucent",
+  },
+  icons: {
+    apple: "/icon-192.png",
+  },
 };
 
 export const viewport: Viewport = {

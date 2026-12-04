@@ -10,7 +10,10 @@ export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Dev Agent" };
 
-export default async function DevPage() {
+export default async function DevPage(props: {
+  searchParams: Promise<{ prompt?: string }>;
+}) {
+  const { prompt } = await props.searchParams;
   // Detection is cheap (a --version call per CLI): always show what is installed.
   const [agents, runs] = await Promise.all([detectAgents(), listAgentRuns(10)]);
 
@@ -24,6 +27,7 @@ export default async function DevPage() {
         enabled={env.enableDevAgent}
         agents={agents}
         runs={runs}
+        initialPrompt={(prompt ?? "").slice(0, 8000)}
         mcp={{
           tokenRequired: Boolean(env.mcpToken),
           tokenHint: maskKey(env.mcpToken),

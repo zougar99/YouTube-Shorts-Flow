@@ -37,7 +37,11 @@
   retention curve of the video; one click creates a draft for each of them (AI-written titles
   when a provider is connected)
 - ✔ **Word-level captions** — words appear a few at a time, the one being spoken is highlighted
-  (uses the captions of the source video, or a script timed on the pauses of the audio)
+  (uses the captions of the source video, or a script timed on the pauses of the audio); four
+  **caption styles** (Classic, Bold, Box, Minimal) with size, words per line, highlight colour
+  and position in **Settings → Caption style**
+- ✔ **Duplicate guard** — the Studio warns when a range overlaps a clip that is already planned
+  or published
 - ✔ **Render pipeline** — yt-dlp downloads the source, FFmpeg renders a 1080×1920 clip + poster
 - ✔ **Local files** — use the original file on disk instead of downloading
 - ✔ **Queue** — draft → approve → render → ready → publish, with progress, logs and video preview
@@ -50,6 +54,11 @@
   DeepSeek, Together, GitHub Models, Ollama, LM Studio or any OpenAI-compatible endpoint
 - ✔ **Dev Agent** — run Claude Code, Codex or OpenCode on this repository from the browser
   (read-only plan mode by default), or connect them through the built-in **MCP server**
+- ✔ **Ideas** — write what you want to change or add; the app mixes each idea with its own
+  suggestions (or with an LLM when a provider is connected), and one click sends it to the
+  Dev Agent
+- ✔ **Backup and restore** — export plans, ideas and settings as a JSON file, restore by merge
+- ✔ **Installable** — works as a phone or desktop app (web app manifest)
 - ✔ **OAuth publishing** — uploads through the official YouTube Data API v3
 - ✔ **Read-only mode** — analyse any channel with just an API key
 - ✔ **Demo mode** — explore the whole interface before connecting a channel
@@ -176,9 +185,21 @@ coding agent:
   read-only; *Edit* lets the agent change the repository. The output and the history of runs are
   shown on the page.
 * **Through MCP** — `/api/mcp` exposes read-only tools (`get_channel`, `list_videos`,
-  `get_analytics`, `list_plans`, `get_settings`, `get_status`). Copy the ready-made config for
-  Claude Code (`.mcp.json`), Codex (`config.toml`) or OpenCode (`opencode.json`) from the page.
-  Set `MCP_TOKEN` to require a bearer token.
+  `get_analytics`, `list_plans`, `list_ideas`, `get_settings`, `get_status`). Copy the ready-made
+  config for Claude Code (`.mcp.json`), Codex (`config.toml`) or OpenCode (`opencode.json`) from
+  the page. Set `MCP_TOKEN` to require a bearer token.
+
+### 6. Collect and mix ideas
+In **Ideas**, write what you would like to change or add, in your own words. **Mix with
+suggestions** combines the idea with the built-in backlog (keyword matching, or the connected LLM
+when there is one). Keep a suggestion as an idea of its own, change the status, or click **Start
+in Dev Agent** to open it pre-filled in the Dev Agent. The **Suggestions** column lists the whole
+backlog; **Add** copies one to your ideas.
+
+### 7. Back up
+**Settings → Backup** downloads the plans, ideas and settings as a JSON file (OAuth tokens and AI
+keys are never included). **Restore from a file** merges a backup back in: items with the same id
+are replaced, the others are kept.
 
 ---
 
@@ -208,6 +229,11 @@ coding agent:
 | POST | `/api/ai/chat` | Channel analyst chat |
 | GET / POST | `/api/agent` | Installed coding agents, run history, run an agent |
 | POST | `/api/mcp` | MCP server (JSON-RPC 2.0 over Streamable HTTP) |
+| GET / POST | `/api/ideas` | List ideas and the built-in suggestions; add an idea (or a suggestion) |
+| PATCH / DELETE | `/api/ideas/[id]` | Status, text, add / remove a suggestion, delete |
+| POST | `/api/ideas/[id]/mix` | Mix an idea with the suggestions (LLM when connected, keyword matching otherwise) |
+| GET / POST | `/api/backup` | Download a backup; restore one (merge by id) |
+| GET | `/manifest.webmanifest` | Web app manifest (installable app) |
 
 Example:
 
@@ -241,9 +267,10 @@ tests/               unit tests (node:test)
 
 ## 🔄 Roadmap
 
-The prioritized backlog lives in [docs/IDEAS.md](docs/IDEAS.md). Shipped recently: automatic
-highlight detection from audience retention, word-level captions, the AI Studio, the Dev Agent
-and the MCP server. Next ideas:
+The prioritized backlog lives in [docs/IDEAS.md](docs/IDEAS.md). Shipped recently: caption
+styles, the duplicate guard, the Ideas mixer, backup / restore and the installable app, on top of
+automatic highlight detection from audience retention, word-level captions, the AI Studio, the Dev
+Agent and the MCP server. Next ideas:
 
 1. Thumbnail and cover generation for Shorts
 2. A/B testing of titles on the first hours of a Short

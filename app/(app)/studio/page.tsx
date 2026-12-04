@@ -100,6 +100,20 @@ export default async function StudioPage(props: {
           canDownload={env.enableClipDownload}
           subtitlesSupported={peekTools()?.ffmpegAss ?? true}
           aiConfigured={Boolean(aiConnection)}
+          existingPlans={plans.map((candidate) => ({
+            id: candidate.id,
+            source: {
+              type: candidate.source.type,
+              videoId: candidate.source.videoId,
+              path: candidate.source.path,
+            },
+            clip: {
+              startSec: candidate.clip.startSec,
+              endSec: candidate.clip.endSec,
+              title: candidate.clip.title,
+            },
+            status: candidate.status,
+          }))}
         />
       )}
 

@@ -20,6 +20,7 @@ import {
   parseTimecode,
   toLocalInputValue,
 } from "@/lib/format";
+import { findOverlaps, type ExistingClip } from "@/lib/duplicates";
 import { zonedTimeToUtc } from "@/lib/schedule";
 import type {
   ClipPlan,
@@ -55,6 +56,8 @@ interface StudioFormProps {
   canDownload: boolean;
   subtitlesSupported: boolean;
   aiConfigured: boolean;
+  /** Clips already planned or published, used to warn about overlapping ranges. */
+  existingPlans: ExistingClip[];
 }
 
 function localInputToIso(value: string, timeZone: string): string | null {
@@ -82,6 +85,7 @@ export function StudioForm({
   canDownload,
   subtitlesSupported,
   aiConfigured,
+  existingPlans,
 }: StudioFormProps) {
   const router = useRouter();
   const editing = Boolean(initialPlan);
@@ -146,6 +150,26 @@ export function StudioForm({
   const endSec = parseTimecode(end) ?? 0;
   const length = endSec - startSec;
 
+  const overlapSource = useMemo(
+    () =>
+      sourceType === "youtube"
+        ? { type: "youtube" as const, videoId: effectiveVideoId ?? undefined }
+        : { type: "local" as const, path: localPath.trim() },
+    [sourceType, effectiveVideoId, localPath],
+  );
+  const overlapsFor = (from: number, to: number) =>
+    findOverlaps(overlapSource, from, to, existingPlans, { excludeId: initialPlan?.id });
+  const overlaps = useMemo(
+    () => overlapsFor(startSec, endSec),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [overlapSource, startSec, endSec, existingPlans, initialPlan?.id],
+  );
+  const usableHighlights = useMemo(
+    () => (highlights ?? []).filter((highlight) => overlapsFor(highlight.startSec, highlight.endSec).length === 0),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [highlights, overlapSource, existingPlans, initialPlan?.id],
+  );
+
   const problems: string[] = [];
   if (sourceType === "youtube" && !effectiveVideoId) {
     problems.push(url.trim() ? "This does not look like a YouTube video URL." : "Choose a source video.");
@@ -195,10 +219,14 @@ export function StudioForm({
   /** Creates one draft plan per suggested moment (AI-written titles when available). */
   const createBatch = async () => {
     if (!highlights || !selectedVideo || batchBusy) return;
+    if (usableHighlights.length === 0) {
+      setBatchError("These moments are already planned.");
+      return;
+    }
     setBatchBusy(true);
     setBatchError(null);
     try {
-      for (const highlight of highlights) {
+      for (const highlight of usableHighlights) {
         let clipTitle = `${selectedVideo.title.slice(0, 70)} — ${formatDuration(highlight.startSec)}`;
         let clipDescription = "";
         let clipTags: string[] = [];
@@ -551,33 +579,57 @@ export function StudioForm({
               {duration > 0 ? ` · source is ${formatDuration(duration)}` : ""}
             </p>
 
+            {overlaps.length > 0 ? (
+              <div className="mt-3 rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-xs text-warn-soft">
+                <p className="font-medium">
+                  This range overlaps {overlaps.length === 1 ? "an existing clip" : `${overlaps.length} existing clips`}:
+                </p>
+                <ul className="mt-1 space-y-0.5">
+                  {overlaps.map((overlap) => (
+                    <li key={overlap.id}>
+                      {overlap.title} · {formatDuration(overlap.startSec)} →{" "}
+                      {formatDuration(overlap.endSec)} ({overlap.status})
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
             {highlightsNote ? <p className="mt-3 text-xs text-muted">{highlightsNote}</p> : null}
 
             {highlights && highlights.length > 0 ? (
               <>
                 <ul className="mt-3 space-y-2">
-                  {highlights.map((highlight) => (
-                    <li key={`${highlight.startSec}-${highlight.endSec}`}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setStart(formatDuration(highlight.startSec));
-                          setEnd(formatDuration(highlight.endSec));
-                        }}
-                        className="flex w-full items-center justify-between gap-3 rounded-lg border border-line bg-bg px-3 py-2 text-left transition hover:border-brand"
-                      >
-                        <span className="font-mono text-xs text-fg">
-                          {formatDuration(highlight.startSec)} → {formatDuration(highlight.endSec)}
-                        </span>
-                        <span className="text-xs text-muted">
-                          {Math.round(highlight.score * 100)}% still watching
-                          {highlight.lift > 0
-                            ? ` (+${Math.round(highlight.lift * 100)} pts vs the video)`
-                            : ""}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
+                  {highlights.map((highlight) => {
+                    const taken = overlapsFor(highlight.startSec, highlight.endSec).length > 0;
+                    return (
+                      <li key={`${highlight.startSec}-${highlight.endSec}`}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setStart(formatDuration(highlight.startSec));
+                            setEnd(formatDuration(highlight.endSec));
+                          }}
+                          className={`flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left transition ${
+                            taken
+                              ? "border-line bg-bg opacity-60 hover:border-line-strong"
+                              : "border-line bg-bg hover:border-brand"
+                          }`}
+                        >
+                          <span className="font-mono text-xs text-fg">
+                            {formatDuration(highlight.startSec)} → {formatDuration(highlight.endSec)}
+                          </span>
+                          <span className="text-xs text-muted">
+                            {taken ? "already planned · " : ""}
+                            {Math.round(highlight.score * 100)}% still watching
+                            {highlight.lift > 0
+                              ? ` (+${Math.round(highlight.lift * 100)} pts vs the video)`
+                              : ""}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <button
@@ -591,7 +643,7 @@ export function StudioForm({
                     ) : (
                       <Sparkles className="h-4 w-4" />
                     )}
-                    Create {highlights.length} drafts
+                    Create {usableHighlights.length} draft{usableHighlights.length === 1 ? "" : "s"}
                   </button>
                   <span className="text-xs text-subtle">
                     {aiConfigured

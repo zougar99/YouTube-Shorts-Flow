@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   CalendarClock,
   Eye,
+  Lightbulb,
   ListChecks,
   Scissors,
   Sparkles,
@@ -262,183 +263,196 @@ export default async function DashboardPage() {
         })}
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <Card>
-            <CardHeader
-              title="Channel views"
-              description={
-                views.available
-                  ? `Last ${series.length} days · ${formatCount(views28)} views in total`
-                  : (views.reason ?? "Analytics are not available.")
-              }
+      <div className="mt-6 grid gap-6 xl:grid-cols-3">
+        <Card className="xl:col-span-2">
+          <CardHeader
+            title="Channel views"
+            description={
+              views.available
+                ? `Last ${series.length} days · ${formatCount(views28)} views in total`
+                : (views.reason ?? "Analytics are not available.")
+            }
+            action={
+              <Link
+                href="/analytics"
+                className="shrink-0 whitespace-nowrap text-xs font-medium text-brand-soft hover:opacity-80"
+              >
+                Analytics
+              </Link>
+            }
+          />
+          <div className="p-4">
+            <AreaChart
+              points={series.map((point) => ({ label: shortDay(point.day), value: point.views }))}
+              format={(value) => formatCount(value)}
+            />
+            {bestDay ? (
+              <p className="mt-3 text-xs text-muted">
+                Best day: <span className="font-medium text-fg">{shortDay(bestDay.day)}</span> with{" "}
+                {formatCount(bestDay.views)} views · average{" "}
+                {formatCount(views28 / Math.max(1, series.length))} per day
+              </p>
+            ) : null}
+          </div>
+        </Card>
+
+        <Card>
+          <CardHeader
+            title="Pipeline"
+            description="Every clip plan moves from draft to published"
+            action={
+              <Link
+                href="/queue"
+                className="shrink-0 whitespace-nowrap text-xs font-medium text-brand-soft hover:opacity-80"
+              >
+                Open queue
+              </Link>
+            }
+          />
+          <div className="p-4">
+            <BarList
+              items={PIPELINE.map((item) => ({
+                label: STATUS_LABELS[item.status],
+                value: status.counts[item.status],
+                tone: item.tone,
+              }))}
+            />
+          </div>
+        </Card>
+
+        <Card className="xl:col-span-2">
+          <CardHeader
+            title="Upcoming"
+            description={
+              nextSlot
+                ? `Next free slot: ${formatDateTime(nextSlot.toISOString(), timezone)}`
+                : "No free slot in the next week"
+            }
+            action={
+              <Link
+                href="/calendar"
+                className="shrink-0 whitespace-nowrap text-xs font-medium text-brand-soft hover:opacity-80"
+              >
+                Calendar
+              </Link>
+            }
+          />
+          {upcoming.length === 0 ? (
+            <EmptyState
+              icon={<CalendarClock className="h-8 w-8" />}
+              title="Nothing scheduled yet"
+              description="Create a clip in the Studio and give it a publishing slot."
               action={
-                <Link
-                  href="/analytics"
-                  className="shrink-0 whitespace-nowrap text-xs font-medium text-brand-soft hover:opacity-80"
-                >
-                  Analytics
+                <Link href="/studio" className={buttonStyles.secondary}>
+                  <Scissors className="h-4 w-4" />
+                  Create a clip
                 </Link>
               }
             />
-            <div className="p-4">
-              <AreaChart
-                points={series.map((point) => ({ label: shortDay(point.day), value: point.views }))}
-                format={(value) => formatCount(value)}
-              />
-              {bestDay ? (
-                <p className="mt-3 text-xs text-muted">
-                  Best day: <span className="font-medium text-fg">{shortDay(bestDay.day)}</span>{" "}
-                  with {formatCount(bestDay.views)} views · average{" "}
-                  {formatCount(views28 / Math.max(1, series.length))} per day
-                </p>
-              ) : null}
-            </div>
-          </Card>
-
-          <Card>
-            <CardHeader
-              title="Upcoming"
-              description={
-                nextSlot
-                  ? `Next free slot: ${formatDateTime(nextSlot.toISOString(), timezone)}`
-                  : "No free slot in the next week"
-              }
-              action={
-                <Link
-                  href="/calendar"
-                  className="shrink-0 whitespace-nowrap text-xs font-medium text-brand-soft hover:opacity-80"
-                >
-                  Calendar
-                </Link>
-              }
-            />
-            {upcoming.length === 0 ? (
-              <EmptyState
-                icon={<CalendarClock className="h-8 w-8" />}
-                title="Nothing scheduled yet"
-                description="Create a clip in the Studio and give it a publishing slot."
-                action={
-                  <Link href="/studio" className={buttonStyles.secondary}>
-                    <Scissors className="h-4 w-4" />
-                    Create a clip
-                  </Link>
-                }
-              />
-            ) : (
-              <ul className="divide-y divide-line">
-                {upcoming.map((plan) => (
-                  <li key={plan.id} className="flex items-center gap-3 px-4 py-3">
-                    {plan.source.thumbnail ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={plan.source.thumbnail}
-                        alt=""
-                        className="h-10 w-16 shrink-0 rounded object-cover"
-                      />
-                    ) : (
-                      <div className="h-10 w-16 shrink-0 rounded bg-elevated" />
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-fg">{plan.clip.title}</p>
-                      <p className="truncate text-xs text-muted">
-                        {formatDateTime(plan.scheduledAt as string, timezone)} ·{" "}
-                        {formatDuration(plan.clip.endSec - plan.clip.startSec)} · {plan.clip.privacy}
-                      </p>
-                    </div>
-                    <StatusBadge status={plan.status} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-        </div>
-
-        <div className="space-y-6">
-          <Card>
-            <CardHeader
-              title="Pipeline"
-              description="Every clip plan moves from draft to published"
-              action={
-                <Link href="/queue" className="shrink-0 whitespace-nowrap text-xs font-medium text-brand-soft hover:opacity-80">
-                  Open queue
-                </Link>
-              }
-            />
-            <div className="p-4">
-              <BarList
-                items={PIPELINE.map((item) => ({
-                  label: STATUS_LABELS[item.status],
-                  value: status.counts[item.status],
-                  tone: item.tone,
-                }))}
-              />
-            </div>
-          </Card>
-
-          <Card>
-            <CardHeader title="Recent activity" />
-            {activity.length === 0 ? (
-              <p className="px-4 py-6 text-sm text-muted">No activity yet.</p>
-            ) : (
-              <ul className="divide-y divide-line">
-                {activity.slice(0, 8).map((entry) => (
-                  <li key={entry.id} className="flex gap-3 px-4 py-2.5">
-                    <span className="mt-1.5">
-                      <Dot tone={LEVEL_TONES[entry.level]} />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-xs text-fg-soft">{entry.message}</p>
-                      <p className="text-[11px] text-subtle">
-                        {formatDateTime(entry.at, timezone)}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-
-          <Card>
-            <CardHeader title="AI & agents" description="Language models and coding agents" />
+          ) : (
             <ul className="divide-y divide-line">
-              <li className="flex items-center gap-3 px-4 py-3">
-                <Sparkles className="h-4 w-4 shrink-0 text-brand-soft" />
-                <div className="min-w-0 flex-1">
-                  <Link href="/ai" className="text-sm font-medium text-fg hover:underline">
-                    AI Studio
-                  </Link>
-                  <p className="truncate text-xs text-muted">
-                    {status.ai.configured
-                      ? `${status.ai.provider} · ${status.ai.model}`
-                      : "No provider configured"}
-                  </p>
-                </div>
-                <Badge tone={status.ai.configured ? "ok" : "neutral"}>
-                  {status.ai.configured ? "ready" : "off"}
-                </Badge>
-              </li>
-              <li className="flex items-center gap-3 px-4 py-3">
-                <Terminal className="h-4 w-4 shrink-0 text-info-soft" />
-                <div className="min-w-0 flex-1">
-                  <Link href="/dev" className="text-sm font-medium text-fg hover:underline">
-                    Dev Agent
-                  </Link>
-                  <p className="truncate text-xs text-muted">
-                    {status.ai.devAgent
-                      ? "Claude Code, Codex, OpenCode"
-                      : "CLI disabled · MCP server available"}
-                  </p>
-                </div>
-                <Badge tone={status.ai.mcpToken ? "ok" : "warn"}>
-                  {status.ai.mcpToken ? "MCP secured" : "MCP open"}
-                </Badge>
-              </li>
+              {upcoming.map((plan) => (
+                <li key={plan.id} className="flex items-center gap-3 px-4 py-3">
+                  {plan.source.thumbnail ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={plan.source.thumbnail}
+                      alt=""
+                      className="h-10 w-16 shrink-0 rounded object-cover"
+                    />
+                  ) : (
+                    <div className="h-10 w-16 shrink-0 rounded bg-elevated" />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-fg">{plan.clip.title}</p>
+                    <p className="truncate text-xs text-muted">
+                      {formatDateTime(plan.scheduledAt as string, timezone)} ·{" "}
+                      {formatDuration(plan.clip.endSec - plan.clip.startSec)} · {plan.clip.privacy}
+                    </p>
+                  </div>
+                  <StatusBadge status={plan.status} />
+                </li>
+              ))}
             </ul>
-          </Card>
+          )}
+        </Card>
 
-          <ToolsCard />
-        </div>
+        <Card>
+          <CardHeader title="AI & agents" description="Language models, coding agents, ideas" />
+          <ul className="divide-y divide-line">
+            <li className="flex items-center gap-3 px-4 py-3">
+              <Sparkles className="h-4 w-4 shrink-0 text-brand-soft" />
+              <div className="min-w-0 flex-1">
+                <Link href="/ai" className="text-sm font-medium text-fg hover:underline">
+                  AI Studio
+                </Link>
+                <p className="truncate text-xs text-muted">
+                  {status.ai.configured
+                    ? `${status.ai.provider} · ${status.ai.model}`
+                    : "No provider configured"}
+                </p>
+              </div>
+              <Badge tone={status.ai.configured ? "ok" : "neutral"}>
+                {status.ai.configured ? "ready" : "off"}
+              </Badge>
+            </li>
+            <li className="flex items-center gap-3 px-4 py-3">
+              <Terminal className="h-4 w-4 shrink-0 text-info-soft" />
+              <div className="min-w-0 flex-1">
+                <Link href="/dev" className="text-sm font-medium text-fg hover:underline">
+                  Dev Agent
+                </Link>
+                <p className="truncate text-xs text-muted">
+                  {status.ai.devAgent
+                    ? "Claude Code, Codex, OpenCode"
+                    : "CLI disabled · MCP server available"}
+                </p>
+              </div>
+              <Badge tone={status.ai.mcpToken ? "ok" : "warn"}>
+                {status.ai.mcpToken ? "MCP secured" : "MCP open"}
+              </Badge>
+            </li>
+            <li className="flex items-center gap-3 px-4 py-3">
+              <Lightbulb className="h-4 w-4 shrink-0 text-warn-soft" />
+              <div className="min-w-0 flex-1">
+                <Link href="/ideas" className="text-sm font-medium text-fg hover:underline">
+                  Ideas
+                </Link>
+                <p className="truncate text-xs text-muted">
+                  {status.ideas.inbox > 0
+                    ? `${status.ideas.inbox} waiting to be mixed`
+                    : "Write what you want to change or add"}
+                </p>
+              </div>
+              <Badge tone={status.ideas.inbox > 0 ? "warn" : "neutral"}>
+                {status.ideas.total}
+              </Badge>
+            </li>
+          </ul>
+        </Card>
+
+        <Card className="xl:col-span-2">
+          <CardHeader title="Recent activity" />
+          {activity.length === 0 ? (
+            <p className="px-4 py-6 text-sm text-muted">No activity yet.</p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {activity.slice(0, 8).map((entry) => (
+                <li key={entry.id} className="flex gap-3 px-4 py-2.5">
+                  <span className="mt-1.5">
+                    <Dot tone={LEVEL_TONES[entry.level]} />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-xs text-fg-soft">{entry.message}</p>
+                    <p className="text-[11px] text-subtle">{formatDateTime(entry.at, timezone)}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
+        <ToolsCard />
       </div>
     </>
   );

@@ -6,6 +6,7 @@ import {
   Clapperboard,
   Copy,
   LayoutDashboard,
+  Lightbulb,
   ListChecks,
   Loader2,
   Moon,
@@ -43,6 +44,7 @@ const NAVIGATION: { href: string; label: string; icon: LucideIcon; hint?: string
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/ai", label: "AI Studio", icon: Sparkles, hint: "Titles, clip ideas and channel analyst" },
   { href: "/dev", label: "Dev Agent", icon: Terminal, hint: "Run Claude Code, Codex or OpenCode" },
+  { href: "/ideas", label: "Ideas", icon: Lightbulb, hint: "Your ideas, mixed with suggestions" },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 

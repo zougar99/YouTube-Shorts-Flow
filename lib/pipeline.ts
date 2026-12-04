@@ -3,17 +3,26 @@ import path from "node:path";
 import {
   alignWords,
   buildAss,
+  captionAssOptions,
   clipWords,
   fontFamilyFromPath,
   parseJson3Captions,
   parseSilences,
+  resolveCaptionSettings,
   splitWords,
   type SpeechSegment,
   type WordTiming,
 } from "./captions";
 import { env } from "./env";
 import { formatBytes } from "./format";
-import { appendActivity, appendPlanLog, getPlan, planWorkDir, updatePlan } from "./store";
+import {
+  appendActivity,
+  appendPlanLog,
+  getPlan,
+  getSettings,
+  planWorkDir,
+  updatePlan,
+} from "./store";
 import { findFontFile, getTools, runProcess } from "./tools";
 import type { ClipPlan, LogLevel, PlanStatus } from "./types";
 
@@ -310,7 +319,9 @@ async function prepareSubtitles(
     return null;
   }
 
-  const ass = buildAss(words, { fontFamily: fontFamilyFromPath(font) });
+  const settings = await getSettings();
+  const style = resolveCaptionSettings(settings.captions);
+  const ass = buildAss(words, captionAssOptions(style, fontFamilyFromPath(font)));
   await fs.writeFile(path.join(workDir, "captions.ass"), ass, "utf8");
   await log(plan.id, "info", `Word-level captions: ${words.length} words from ${origin}`);
   return (

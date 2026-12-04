@@ -9,8 +9,12 @@
  * The result is an ASS (Advanced SubStation Alpha) file rendered by libass:
  * short chunks of words, the word being spoken highlighted.
  *
- * This module has no Node.js or ffmpeg dependency so it can be unit-tested.
+ * This module has no Node.js or ffmpeg dependency so it can be unit-tested
+ * and used from the browser.
  */
+
+import type { CaptionPosition, CaptionPreset, CaptionSettings } from "./types";
+
 
 export interface SpeechSegment {
   start: number;
@@ -32,6 +36,13 @@ export interface AssOptions {
   chunkWords?: number;
   /** Vertical margin from the bottom (pixels at 1080x1920). */
   marginV?: number;
+  /** Colour of the word being spoken ("#RRGGBB"). */
+  highlightColor?: string;
+  outline?: number;
+  shadow?: number;
+  /** Opaque box behind the text instead of an outline. */
+  boxed?: boolean;
+  uppercase?: boolean;
 }
 
 const DEFAULT_ASS: Required<AssOptions> = {
@@ -41,7 +52,101 @@ const DEFAULT_ASS: Required<AssOptions> = {
   fontSize: 86,
   chunkWords: 3,
   marginV: 400,
+  highlightColor: "#FFE500",
+  outline: 7,
+  shadow: 2,
+  boxed: false,
+  uppercase: false,
 };
+
+/* -------------------------------------------------------------------------- */
+/* Styles                                                                     */
+/* -------------------------------------------------------------------------- */
+
+export type { CaptionPosition, CaptionPreset, CaptionSettings } from "./types";
+
+export const CAPTION_PRESETS: Record<CaptionPreset, Omit<CaptionSettings, "preset">> = {
+  classic: { fontSize: 86, wordsPerLine: 3, highlight: "#FFE500", position: "bottom", uppercase: false },
+  bold: { fontSize: 104, wordsPerLine: 2, highlight: "#00E5FF", position: "middle", uppercase: true },
+  box: { fontSize: 80, wordsPerLine: 3, highlight: "#FFE500", position: "bottom", uppercase: false },
+  minimal: { fontSize: 64, wordsPerLine: 4, highlight: "#FF4D4D", position: "bottom", uppercase: false },
+};
+
+export const CAPTION_PRESET_LABELS: Record<CaptionPreset, string> = {
+  classic: "Classic: yellow word, outlined",
+  bold: "Bold: big, uppercase, cyan word",
+  box: "Box: text on a dark box",
+  minimal: "Minimal: small text, red word",
+};
+
+export const DEFAULT_CAPTION_SETTINGS: CaptionSettings = {
+  preset: "classic",
+  ...CAPTION_PRESETS.classic,
+};
+
+const PRESET_IDS = Object.keys(CAPTION_PRESETS) as CaptionPreset[];
+const POSITIONS: CaptionPosition[] = ["bottom", "middle", "top"];
+
+/** Clamps and sanitizes stored or user-provided caption settings. */
+export function resolveCaptionSettings(
+  input?: Partial<CaptionSettings> | null,
+): CaptionSettings {
+  const source = input ?? {};
+  const preset = PRESET_IDS.includes(source.preset as CaptionPreset)
+    ? (source.preset as CaptionPreset)
+    : DEFAULT_CAPTION_SETTINGS.preset;
+  const base = CAPTION_PRESETS[preset];
+  const clampInt = (value: unknown, min: number, max: number, fallback: number) => {
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed)) return fallback;
+    return Math.min(max, Math.max(min, Math.round(parsed)));
+  };
+  const highlight =
+    typeof source.highlight === "string" && /^#[0-9a-fA-F]{6}$/.test(source.highlight)
+      ? source.highlight.toUpperCase()
+      : base.highlight;
+  return {
+    preset,
+    fontSize: clampInt(source.fontSize, 40, 140, base.fontSize),
+    wordsPerLine: clampInt(source.wordsPerLine, 1, 6, base.wordsPerLine),
+    highlight,
+    position: POSITIONS.includes(source.position as CaptionPosition)
+      ? (source.position as CaptionPosition)
+      : base.position,
+    uppercase: typeof source.uppercase === "boolean" ? source.uppercase : base.uppercase,
+  };
+}
+
+const POSITION_MARGIN: Record<CaptionPosition, number> = { bottom: 400, middle: 800, top: 1480 };
+
+/** ASS colour ("&HAABBGGRR") from a "#RRGGBB" string. */
+export function assColor(hex: string, alpha = 0): string {
+  const match = /^#?([0-9a-fA-F]{6})$/.exec(hex);
+  const value = match ? match[1] : "FFE500";
+  const red = value.slice(0, 2);
+  const green = value.slice(2, 4);
+  const blue = value.slice(4, 6);
+  const opacity = Math.min(255, Math.max(0, Math.round(alpha)))
+    .toString(16)
+    .padStart(2, "0")
+    .toUpperCase();
+  return `&H${opacity}${blue}${green}${red}`.toUpperCase();
+}
+
+/** libass options for a style: position, size, colours, box and case. */
+export function captionAssOptions(style: CaptionSettings, fontFamily: string): AssOptions {
+  return {
+    fontFamily,
+    fontSize: style.fontSize,
+    chunkWords: style.wordsPerLine,
+    marginV: POSITION_MARGIN[style.position],
+    highlightColor: style.highlight,
+    boxed: style.preset === "box",
+    outline: style.preset === "minimal" ? 4 : style.preset === "bold" ? 10 : 7,
+    shadow: style.preset === "minimal" ? 0 : 2,
+    uppercase: style.uppercase,
+  };
+}
 
 /** Splits a script into words (line breaks are just spaces). */
 export function splitWords(script: string): string[] {
@@ -262,7 +367,6 @@ function escapeAss(text: string): string {
 }
 
 const WHITE = "{\\c&H00FFFFFF&}";
-const HIGHLIGHT = "{\\c&H0000E5FF&}";
 
 /**
  * Builds the ASS script: each event shows a chunk of words with the word
@@ -280,13 +384,14 @@ export function buildAss(words: WordTiming[], options: AssOptions = {}): string 
     "",
     "[V4+ Styles]",
     "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-    `Style: Cap,${config.fontFamily},${config.fontSize},&H00FFFFFF,&H0000E5FF,&H00101010,&H80000000,-1,0,0,0,100,100,1,0,1,7,2,2,60,60,${config.marginV},1`,
+    `Style: Cap,${config.fontFamily},${config.fontSize},&H00FFFFFF,${assColor(config.highlightColor)},&H00101010,&H80000000,-1,0,0,0,100,100,1,0,${config.boxed ? 3 : 1},${config.boxed ? 16 : config.outline},${config.boxed ? 0 : config.shadow},2,60,60,${config.marginV},1`,
     "",
     "[Events]",
     "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
   ];
 
   const events: string[] = [];
+  const highlight = `{\\c${assColor(config.highlightColor)}&}`;
   const chunks = chunkWords(words, config.chunkWords);
   chunks.forEach((chunk, chunkIndex) => {
     const nextChunkStart = chunks[chunkIndex + 1]?.[0]?.start;
@@ -297,8 +402,9 @@ export function buildAss(words: WordTiming[], options: AssOptions = {}): string 
       if (end <= word.start) end = word.start + 0.05;
       const text = chunk
         .map((candidate, candidateIndex) => {
-          const color = candidateIndex === index ? HIGHLIGHT : WHITE;
-          return `${color}${escapeAss(candidate.word)}`;
+          const color = candidateIndex === index ? highlight : WHITE;
+          const text = config.uppercase ? candidate.word.toUpperCase() : candidate.word;
+          return `${color}${escapeAss(text)}`;
         })
         .join(" ");
       events.push(

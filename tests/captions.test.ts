@@ -2,12 +2,17 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   alignWords,
+  assColor,
   buildAss,
+  CAPTION_PRESETS,
+  captionAssOptions,
   chunkWords,
   clipWords,
+  DEFAULT_CAPTION_SETTINGS,
   fontFamilyFromPath,
   parseJson3Captions,
   parseSilences,
+  resolveCaptionSettings,
   splitWords,
   type WordTiming,
 } from "../lib/captions";
@@ -167,4 +172,74 @@ test("fontFamilyFromPath recognises common fonts", () => {
   assert.equal(fontFamilyFromPath("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"), "DejaVu Sans");
   assert.equal(fontFamilyFromPath("C:\\Windows\\Fonts\\arialbd.ttf"), "Arial");
   assert.equal(fontFamilyFromPath("/fonts/unknown.ttf"), "Arial");
+});
+
+/* Caption styles ----------------------------------------------------------- */
+
+test("resolveCaptionSettings falls back to the classic preset", () => {
+  assert.deepEqual(resolveCaptionSettings(), DEFAULT_CAPTION_SETTINGS);
+  assert.deepEqual(resolveCaptionSettings(null), DEFAULT_CAPTION_SETTINGS);
+  assert.deepEqual(resolveCaptionSettings({ preset: "nope" as never }), DEFAULT_CAPTION_SETTINGS);
+});
+
+test("resolveCaptionSettings uses the preset defaults for missing fields", () => {
+  const style = resolveCaptionSettings({ preset: "bold" });
+  assert.equal(style.preset, "bold");
+  assert.equal(style.fontSize, CAPTION_PRESETS.bold.fontSize);
+  assert.equal(style.uppercase, true);
+  assert.equal(style.position, "middle");
+});
+
+test("resolveCaptionSettings clamps numbers and rejects bad colours", () => {
+  const style = resolveCaptionSettings({
+    preset: "classic",
+    fontSize: 9999,
+    wordsPerLine: 0,
+    highlight: "red",
+    position: "nowhere" as never,
+  });
+  assert.equal(style.fontSize, 140);
+  assert.equal(style.wordsPerLine, 1);
+  assert.equal(style.highlight, CAPTION_PRESETS.classic.highlight);
+  assert.equal(style.position, "bottom");
+  assert.equal(resolveCaptionSettings({ highlight: "#aabbcc" }).highlight, "#AABBCC");
+});
+
+test("assColor converts #RRGGBB to the ASS &HBBGGRR form", () => {
+  assert.equal(assColor("#FFE500"), "&H0000E5FF");
+  assert.equal(assColor("#000000"), "&H00000000");
+  assert.equal(assColor("#FF4D4D"), "&H004D4DFF");
+  assert.equal(assColor("nope"), "&H0000E5FF");
+  assert.equal(assColor("#FFFFFF", 128), "&H80FFFFFF");
+});
+
+test("captionAssOptions maps a style to libass options", () => {
+  const style = resolveCaptionSettings({ preset: "bold" });
+  const options = captionAssOptions(style, "DejaVu Sans");
+  assert.equal(options.fontFamily, "DejaVu Sans");
+  assert.equal(options.fontSize, style.fontSize);
+  assert.equal(options.chunkWords, style.wordsPerLine);
+  assert.equal(options.marginV, 800);
+  assert.equal(options.highlightColor, "#00E5FF");
+  assert.equal(options.uppercase, true);
+  assert.equal(options.boxed, false);
+  assert.equal(captionAssOptions(resolveCaptionSettings({ preset: "box" }), "Arial").boxed, true);
+});
+
+test("buildAss applies the highlight colour, uppercase and the box style", () => {
+  const words = [
+    { word: "hello", start: 0, end: 0.4 },
+    { word: "world", start: 0.4, end: 0.9 },
+  ];
+  const ass = buildAss(words, { highlightColor: "#00E5FF", uppercase: true, chunkWords: 2 });
+  assert.match(ass, /Dialogue: 0,0:00:00\.00,0:00:00\.40,Cap,,0,0,0,,\{\\c&H00FFE500&\}HELLO \{\\c&H00FFFFFF&\}WORLD/);
+  assert.match(ass, /Dialogue: 0,0:00:00\.40,0:00:01\.15,Cap,,0,0,0,,\{\\c&H00FFFFFF&\}HELLO \{\\c&H00FFE500&\}WORLD/);
+
+  const boxed = buildAss(words, { boxed: true });
+  assert.match(boxed, /Style: Cap,[^,]+,86,&H00FFFFFF,&H0000E5FF,&H00101010,&H80000000,-1,0,0,0,100,100,1,0,3,16,0,2,60,60,400,1/);
+});
+
+test("buildAss puts the top position near the top of the frame", () => {
+  const ass = buildAss([{ word: "x", start: 0, end: 1 }], { marginV: 1480 });
+  assert.match(ass, /,2,60,60,1480,1$/m);
 });

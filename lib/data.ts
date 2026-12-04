@@ -1,6 +1,6 @@
 import { env } from "./env";
 import { schedulerStatus } from "./scheduler";
-import { getActiveAiConnection, getSettings, listActivity, listPlans } from "./store";
+import { getActiveAiConnection, getSettings, listActivity, listIdeas, listPlans } from "./store";
 import { peekTools } from "./tools";
 import type {
   ActivityEntry,
@@ -70,14 +70,16 @@ export interface StatusPayload {
     devAgent: boolean;
     mcpToken: boolean;
   };
+  ideas: { inbox: number; total: number };
 }
 
 export async function loadStatus(): Promise<StatusPayload> {
-  const [mode, settings, plans, aiConnection] = await Promise.all([
+  const [mode, settings, plans, aiConnection, ideas] = await Promise.all([
     getAuthMode(),
     getSettings(),
     listPlans(),
     getActiveAiConnection(),
+    listIdeas(),
   ]);
   let channel: ChannelSummary | null = null;
   try {
@@ -107,6 +109,10 @@ export async function loadStatus(): Promise<StatusPayload> {
       model: aiConnection?.model,
       devAgent: env.enableDevAgent,
       mcpToken: Boolean(env.mcpToken),
+    },
+    ideas: {
+      inbox: ideas.filter((idea) => idea.status === "inbox").length,
+      total: ideas.length,
     },
   };
 }

@@ -5,6 +5,7 @@ import {
   CalendarDays,
   Clapperboard,
   LayoutDashboard,
+  Lightbulb,
   ListChecks,
   Menu,
   Scissors,
@@ -61,6 +62,7 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
     items: [
       { href: "/ai", label: "AI Studio", icon: Sparkles, keywords: "titles hashtags chat llm" },
       { href: "/dev", label: "Dev Agent", icon: Terminal, keywords: "claude codex opencode mcp" },
+      { href: "/ideas", label: "Ideas", icon: Lightbulb, keywords: "backlog suggestions mix roadmap change" },
     ],
   },
   {
@@ -118,7 +120,7 @@ export function Sidebar() {
   }, []);
 
   const navigation = (
-    <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+    <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-3">
       {NAV_SECTIONS.map((section) => (
         <div key={section.title}>
           <p className="mb-1 px-2 text-[11px] font-medium uppercase tracking-wide text-subtle">
@@ -133,7 +135,7 @@ export function Sidebar() {
                   key={item.href}
                   href={item.href}
                   onClick={() => setOpen(false)}
-                  className={`flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-medium transition ${
+                  className={`flex items-center gap-3 rounded-lg px-2.5 py-1.5 text-sm font-medium transition ${
                     active
                       ? "bg-elevated text-fg"
                       : "text-muted hover:bg-elevated/60 hover:text-fg"
@@ -156,8 +158,8 @@ export function Sidebar() {
   );
 
   const footer = (
-    <div className="border-t border-line p-3">
-      <div className="rounded-lg border border-line bg-bg p-3">
+    <div className="border-t border-line p-2.5">
+      <div className="rounded-lg border border-line bg-bg p-2.5">
         <div className="flex items-center justify-between gap-2">
           {mode ? (
             <Badge tone={mode.tone}>
@@ -169,7 +171,7 @@ export function Sidebar() {
           )}
           <ThemeToggle />
         </div>
-        <dl className="mt-3 space-y-1 text-xs">
+        <dl className="mt-2 space-y-1 text-xs">
           <div className="flex items-center justify-between">
             <dt className="text-muted">Auto-publish</dt>
             <dd className={status?.scheduler.enabled ? "text-ok-soft" : "text-muted"}>
@@ -236,7 +238,7 @@ export function Sidebar() {
       ) : null}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-line bg-surface transition-transform lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col border-r border-line bg-surface transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >

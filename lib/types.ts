@@ -103,9 +103,26 @@ export interface DefaultsSettings {
   fit: FitMode;
 }
 
+export type CaptionPreset = "classic" | "bold" | "box" | "minimal";
+export type CaptionPosition = "bottom" | "middle" | "top";
+
+/** Look of the word-level captions burned into the clips. */
+export interface CaptionSettings {
+  preset: CaptionPreset;
+  /** Font size at 1080x1920 (40-140). */
+  fontSize: number;
+  /** Words shown at the same time (1-6). */
+  wordsPerLine: number;
+  /** Colour of the word being spoken, "#RRGGBB". */
+  highlight: string;
+  position: CaptionPosition;
+  uppercase: boolean;
+}
+
 export interface Settings {
   scheduler: SchedulerSettings;
   defaults: DefaultsSettings;
+  captions: CaptionSettings;
   /** Channel id used in read-only (API key) mode. */
   channelId: string;
 }
@@ -275,4 +292,45 @@ export interface Highlight {
   score: number;
   /** Difference with the average of the whole video. */
   lift: number;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Ideas                                                                      */
+/* -------------------------------------------------------------------------- */
+
+export type IdeaStatus = "inbox" | "planned" | "doing" | "done" | "dropped";
+export type IdeaCategory = "content" | "workflow" | "analytics" | "ai" | "dev" | "other";
+export type IdeaImpact = "low" | "medium" | "high";
+
+/** A suggestion attached to an idea by the mixer (built-in backlog or the LLM). */
+export interface IdeaMix {
+  id: string;
+  title: string;
+  rationale: string;
+  source: "backlog" | "ai";
+}
+
+export interface Idea {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+  title: string;
+  notes: string;
+  category: IdeaCategory;
+  impact: IdeaImpact;
+  status: IdeaStatus;
+  /** "user": written by the user. "backlog": copied from the built-in suggestions. */
+  source: "user" | "backlog";
+  backlogId?: string;
+  mixes: IdeaMix[];
+}
+
+export interface BacklogItem {
+  id: string;
+  title: string;
+  description: string;
+  category: IdeaCategory;
+  effort: "S" | "M" | "L";
+  impact: IdeaImpact;
+  keywords: string[];
 }
