@@ -130,7 +130,7 @@ export function DevAgent({
   const claudeConfig = JSON.stringify(
     {
       mcpServers: {
-        "shorts-flow": {
+        "maqass": {
           type: "http",
           url: endpoint,
           ...(mcp.tokenRequired
@@ -143,7 +143,7 @@ export function DevAgent({
     2,
   );
   const codexConfig = [
-    "[mcp_servers.shorts-flow]",
+    "[mcp_servers.maqass]",
     `url = "${endpoint}"`,
     ...(mcp.tokenRequired ? [`bearer_token_env_var = "${TOKEN_ENV}"`] : []),
   ].join("\n");
@@ -151,7 +151,7 @@ export function DevAgent({
     {
       $schema: "https://opencode.ai/config.json",
       mcp: {
-        "shorts-flow": {
+        "maqass": {
           type: "remote",
           url: endpoint,
           enabled: true,
@@ -164,13 +164,13 @@ export function DevAgent({
     null,
     2,
   );
-  const claudeCli = `claude mcp add --transport http shorts-flow ${endpoint}${
+  const claudeCli = `claude mcp add --transport http maqass ${endpoint}${
     mcp.tokenRequired ? ` --header "Authorization: Bearer $${TOKEN_ENV}"` : ""
   }`;
-  const codexCli = `codex mcp add shorts-flow --url ${endpoint}${
+  const codexCli = `codex mcp add maqass --url ${endpoint}${
     mcp.tokenRequired ? ` --bearer-token-env-var ${TOKEN_ENV}` : ""
   }`;
-  const opencodeCli = `opencode mcp add shorts-flow --url ${endpoint}${
+  const opencodeCli = `opencode mcp add maqass --url ${endpoint}${
     mcp.tokenRequired ? ` --header 'Authorization=Bearer $${TOKEN_ENV}'` : ""
   }`;
 

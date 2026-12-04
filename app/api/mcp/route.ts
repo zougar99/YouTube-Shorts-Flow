@@ -30,7 +30,7 @@ function refused(): NextResponse {
         id: null,
         error: { code: -32001, message: "Unauthorized: a valid bearer token is required" },
       },
-      { status: 401, headers: { "WWW-Authenticate": 'Bearer realm="shorts-flow"' } },
+      { status: 401, headers: { "WWW-Authenticate": 'Bearer realm="maqass"' } },
     ),
   );
 }
@@ -39,7 +39,7 @@ function refused(): NextResponse {
 export async function GET() {
   return cors(
     NextResponse.json({
-      name: "shorts-flow",
+      name: "maqass",
       protocolVersion: MCP_PROTOCOL_VERSION,
       transport: "streamable-http",
       auth: env.mcpToken ? "bearer" : "none",

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BACKLOG, ideaPrompt, matchBacklog, mixIdeaLocally, tokenize } from "../lib/ideas";
+import { BACKLOG, ideaPrompt, ideasToMarkdown, matchBacklog, mixIdeaLocally, tokenize } from "../lib/ideas";
+import type { Idea } from "../lib/types";
 
 test("tokenize lowercases, strips accents and drops stop words", () => {
   assert.deepEqual(tokenize("  The Idée: publish to TikTok! "), ["idee", "publish", "tiktok"]);
@@ -54,13 +55,60 @@ test("matchBacklog uses the category as a weak signal", () => {
 });
 
 test("mixIdeaLocally returns backlog suggestions with stable ids", () => {
-  const mixes = mixIdeaLocally({ title: "Better captions with my own font and colours" });
+  const mixes = mixIdeaLocally({ title: "Add a music track under the clip" });
   assert.ok(mixes.length > 0);
   assert.ok(mixes.every((mix) => mix.source === "backlog" && mix.id.startsWith("backlog:")));
   assert.deepEqual(
     mixes.map((mix) => mix.title),
-    mixIdeaLocally({ title: "Better captions with my own font and colours" }).map((mix) => mix.title),
+    mixIdeaLocally({ title: "Add a music track under the clip" }).map((mix) => mix.title),
   );
+});
+
+test("suggestions that are already in the app are never offered", () => {
+  // "Caption styles" ships with the app: the mixer must not propose it again.
+  const matches = matchBacklog({ title: "Better captions with my own font and colours" });
+  assert.ok(!matches.some((match) => match.item.id === "caption-styles"));
+  const custom = [
+    {
+      id: "done",
+      title: "Caption styles",
+      description: "Presets for the word-level captions, already implemented.",
+      category: "content" as const,
+      effort: "S" as const,
+      impact: "medium" as const,
+      keywords: ["caption", "font"],
+      shipped: true,
+    },
+    {
+      id: "todo",
+      title: "Caption translation",
+      description: "Translate the caption lines and keep the word timing.",
+      category: "content" as const,
+      effort: "M" as const,
+      impact: "medium" as const,
+      keywords: ["caption", "translate"],
+    },
+  ];
+  const offered = matchBacklog({ title: "captions with another font", category: "content" }, 3, custom);
+  assert.deepEqual(
+    offered.map((match) => match.item.id),
+    ["todo"],
+  );
+});
+
+test("the category filler skips shipped suggestions too", () => {
+  const matches = matchBacklog({ title: "something completely new", category: "workflow" });
+  assert.ok(matches.length > 0);
+  assert.ok(matches.every((match) => match.item.category === "workflow" && !match.item.shipped));
+});
+
+test("the new suggestions are reachable by their keywords", () => {
+  assert.equal(
+    matchBacklog({ title: "keep the speaker in frame when cropping to vertical" })[0].item.id,
+    "smart-crop",
+  );
+  assert.equal(matchBacklog({ title: "transcribe with whisper when there are no subtitles" })[0].item.id, "local-transcription");
+  assert.equal(matchBacklog({ title: "score the hook of the first seconds" })[0].item.id, "hook-score");
 });
 
 test("ideaPrompt carries the idea, its mixes and the checks to run", () => {
@@ -76,6 +124,44 @@ test("ideaPrompt carries the idea, its mixes and the checks to run", () => {
   assert.match(prompt, /Notifications: Telegram or e-mail alerts\./);
   assert.match(prompt, /npm run lint/);
   assert.match(prompt, /npm test/);
+});
+
+test("ideasToMarkdown groups the ideas by status", () => {
+  const ideas: Idea[] = [
+    {
+      id: "1",
+      title: "Weekly digest",
+      notes: "Send the best Short of the week.",
+      category: "workflow",
+      impact: "medium",
+      status: "inbox",
+      source: "user",
+      mixes: [{ id: "m1", title: "Notifications", rationale: "Telegram alerts.", source: "backlog" }],
+      createdAt: "2026-12-01T00:00:00.000Z",
+      updatedAt: "2026-12-01T00:00:00.000Z",
+    },
+    {
+      id: "2",
+      title: "Hook score",
+      notes: "",
+      category: "content",
+      impact: "high",
+      status: "planned",
+      source: "backlog",
+      backlogId: "hook-score",
+      mixes: [],
+      createdAt: "2026-12-02T00:00:00.000Z",
+      updatedAt: "2026-12-02T00:00:00.000Z",
+    },
+  ];
+  const markdown = ideasToMarkdown(ideas, "2026-12-04T10:00:00.000Z");
+  assert.match(markdown, /^# Maqass ideas\n\n_Exported 2026-12-04_/);
+  assert.match(markdown, /## Inbox \(1\)\n\n### Weekly digest/);
+  assert.match(markdown, /- Category: Workflow\n- Impact: medium/);
+  assert.match(markdown, /Mixed with:\n\n- Notifications: Telegram alerts\. \(suggestion\)/);
+  assert.match(markdown, /## Planned \(1\)\n\n### Hook score/);
+  assert.ok(!markdown.includes("## Done"));
+  assert.ok(markdown.endsWith("\n"));
 });
 
 test("ideaPrompt works without notes or mixes", () => {

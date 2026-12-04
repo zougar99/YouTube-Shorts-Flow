@@ -333,4 +333,6 @@ export interface BacklogItem {
   effort: "S" | "M" | "L";
   impact: IdeaImpact;
   keywords: string[];
+  /** Already implemented: shown in the list, never suggested by the mixer. */
+  shipped?: boolean;
 }

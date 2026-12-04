@@ -340,7 +340,7 @@ async function chatOpenAi(
   if (connection.apiKey) headers.Authorization = `Bearer ${connection.apiKey}`;
   if (hostOf(base) === "openrouter.ai") {
     headers["HTTP-Referer"] = env.appUrl || "http://localhost:3000";
-    headers["X-Title"] = "Shorts Flow";
+    headers["X-Title"] = "Maqass";
   }
 
   // Newer OpenAI models reject temperature / max_tokens: only send them elsewhere.

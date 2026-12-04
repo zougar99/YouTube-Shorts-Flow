@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { settingsPatch } from "@/lib/settings";
+import { APP_NAME } from "@/lib/version";
 import {
   getSettings,
   importIdeas,
@@ -24,6 +25,8 @@ import {
 export const dynamic = "force-dynamic";
 
 const BACKUP_VERSION = 1;
+/** Identifier written in every backup file (was "shorts-flow" before the rename). */
+const BACKUP_APP = APP_NAME;
 const STATUSES: PlanStatus[] = [
   "draft",
   "approved",
@@ -169,11 +172,11 @@ function cleanIdea(raw: unknown): Idea | null {
 export async function GET() {
   const [settings, plans, ideas] = await Promise.all([getSettings(), listPlans(), listIdeas()]);
   const exportedAt = new Date().toISOString();
-  const bundle = { app: "shorts-flow", version: BACKUP_VERSION, exportedAt, settings, plans, ideas };
+  const bundle = { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt, settings, plans, ideas };
   return new NextResponse(JSON.stringify(bundle, null, 2), {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Content-Disposition": `attachment; filename="shorts-flow-backup-${exportedAt.slice(0, 10)}.json"`,
+      "Content-Disposition": `attachment; filename="maqass-backup-${exportedAt.slice(0, 10)}.json"`,
       "Cache-Control": "no-store",
     },
   });
@@ -187,8 +190,9 @@ export async function POST(request: NextRequest) {
   } catch {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
-  if (!isRecord(body) || body.app !== "shorts-flow") {
-    return NextResponse.json({ error: "This is not a Shorts Flow backup file" }, { status: 400 });
+  // Backups made before the app was renamed carry the old id.
+  if (!isRecord(body) || (body.app !== BACKUP_APP && body.app !== "shorts-flow")) {
+    return NextResponse.json({ error: "This is not a Maqass backup file" }, { status: 400 });
   }
   if (Number(body.version) > BACKUP_VERSION) {
     return NextResponse.json(

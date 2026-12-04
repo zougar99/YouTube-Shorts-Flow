@@ -6,19 +6,34 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Shorts Flow",
-    template: "%s · Shorts Flow",
+    default: "Maqass",
+    template: "%s · Maqass",
   },
   description:
     "Turn your long-form videos into YouTube Shorts: clip, caption, schedule and publish from a self-hosted dashboard.",
-  applicationName: "Shorts Flow",
+  applicationName: "Maqass",
   appleWebApp: {
     capable: true,
-    title: "Shorts Flow",
+    title: "Maqass",
     statusBarStyle: "black-translucent",
   },
   icons: {
-    apple: "/icon-192.png",
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
+  openGraph: {
+    title: "Maqass",
+    description: "Long videos, cut into Shorts: clip, caption, schedule and publish.",
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Maqass" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Maqass",
+    description: "Long videos, cut into Shorts: clip, caption, schedule and publish.",
+    images: ["/og.png"],
   },
 };
 

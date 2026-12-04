@@ -16,7 +16,7 @@ test("initialize returns the server info and capabilities", async () => {
     serverInfo: { name: string };
   };
   assert.equal(result.protocolVersion, "2025-06-18");
-  assert.equal(result.serverInfo.name, "shorts-flow");
+  assert.equal(result.serverInfo.name, "maqass");
   assert.ok(result.capabilities.tools);
 });
 

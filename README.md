@@ -1,12 +1,16 @@
-# 🤖 YouTube Shorts Flow — Automated Shorts Pipeline
+<p align="center">
+  <img src="public/logo.svg" alt="Maqass" width="420" />
+</p>
+
+# Maqass — long videos, cut into Shorts
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/zougar99/YouTube-Shorts-Flow/blob/main/LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/zougar99/YouTube-Shorts-Flow?style=social)](https://github.com/zougar99/YouTube-Shorts-Flow)
 [![Platform](https://img.shields.io/badge/platform-Web%20%7C%20Next.js-black)](https://github.com/zougar99/YouTube-Shorts-Flow)
 
-> **Self-hosted dashboard** that turns moments of your own long-form videos into YouTube Shorts:
-> clip → caption → schedule → publish. Built with Next.js 16, Tailwind CSS, yt-dlp, FFmpeg and
-> the YouTube Data API v3.
+> **Maqass** (مقص — *mqass*, "scissors" in Moroccan Arabic) is a **self-hosted dashboard** that
+> turns moments of your own long-form videos into YouTube Shorts: clip → caption → schedule →
+> publish. Built with Next.js 16, Tailwind CSS, yt-dlp, FFmpeg and the YouTube Data API v3.
 
 ---
 
@@ -56,13 +60,15 @@
   (read-only plan mode by default), or connect them through the built-in **MCP server**
 - ✔ **Ideas** — write what you want to change or add; the app mixes each idea with its own
   suggestions (or with an LLM when a provider is connected), and one click sends it to the
-  Dev Agent
+  Dev Agent. The 40+ built-in suggestions can be searched and filtered by category, and your
+  ideas export as Markdown
 - ✔ **Backup and restore** — export plans, ideas and settings as a JSON file, restore by merge
 - ✔ **Installable** — works as a phone or desktop app (web app manifest)
 - ✔ **OAuth publishing** — uploads through the official YouTube Data API v3
 - ✔ **Read-only mode** — analyse any channel with just an API key
 - ✔ **Demo mode** — explore the whole interface before connecting a channel
 - ✔ **No database** — everything lives in a local `.data/` folder
+- ✔ **Health check** — `GET /api/health` for uptime monitors and container health checks
 
 ---
 
@@ -193,8 +199,10 @@ coding agent:
 In **Ideas**, write what you would like to change or add, in your own words. **Mix with
 suggestions** combines the idea with the built-in backlog (keyword matching, or the connected LLM
 when there is one). Keep a suggestion as an idea of its own, change the status, or click **Start
-in Dev Agent** to open it pre-filled in the Dev Agent. The **Suggestions** column lists the whole
-backlog; **Add** copies one to your ideas.
+in Dev Agent** to open it pre-filled in the Dev Agent. The **Suggestions** column lists the
+backlog with a search box and a filter by category; what is already in the app is hidden behind
+a checkbox. **Add** copies a suggestion to your ideas, and **Export** downloads your ideas as a
+Markdown file.
 
 ### 7. Back up
 **Settings → Backup** downloads the plans, ideas and settings as a JSON file (OAuth tokens and AI
@@ -208,6 +216,7 @@ are replaced, the others are kept.
 | Method | Route | Description |
 | --- | --- | --- |
 | GET | `/api/status` | Connection mode, counts, scheduler state, environment flags |
+| GET | `/api/health` | Liveness probe: version, mode and uptime (stays public with `APP_PASSWORD`) |
 | GET | `/api/plans` | List clip plans |
 | POST | `/api/plans` | Create a plan (validated) |
 | GET / PATCH / DELETE | `/api/plans/[id]` | Read, update (`approve`, `retry`, `reset`, `unschedule`, fields) or delete a plan |
@@ -267,14 +276,14 @@ tests/               unit tests (node:test)
 
 ## 🔄 Roadmap
 
-The prioritized backlog lives in [docs/IDEAS.md](docs/IDEAS.md). Shipped recently: caption
-styles, the duplicate guard, the Ideas mixer, backup / restore and the installable app, on top of
-automatic highlight detection from audience retention, word-level captions, the AI Studio, the Dev
-Agent and the MCP server. Next ideas:
+The prioritized backlog lives in [docs/IDEAS.md](docs/IDEAS.md). Shipped recently: the new name,
+logo and icons, a larger and searchable list of suggestions, Markdown export of ideas and a health
+check endpoint, on top of caption styles, the duplicate guard, the Ideas mixer, backup / restore
+and the installable app. Next ideas:
 
-1. Thumbnail and cover generation for Shorts
-2. A/B testing of titles on the first hours of a Short
-3. Multi-channel workspaces
+1. Smart vertical crop that follows the speaker
+2. Hook score for the first three seconds of a clip
+3. Most-replayed highlights of the long video
 
 ---
 

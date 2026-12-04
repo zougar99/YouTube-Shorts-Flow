@@ -132,7 +132,7 @@ export default async function AnalyticsPage() {
         </Card>
 
         <Card>
-          <CardHeader title="Shorts published from Shorts Flow" />
+          <CardHeader title="Shorts published from Maqass" />
           {data.published.length === 0 ? (
             <EmptyState
               title="Nothing published yet"

@@ -3,7 +3,6 @@
 import {
   BarChart3,
   CalendarDays,
-  Clapperboard,
   LayoutDashboard,
   Lightbulb,
   ListChecks,
@@ -21,6 +20,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { AuthMode, PlanStatus } from "@/lib/types";
+import { LogoMark } from "./Logo";
 import { Badge, Dot } from "./ui";
 import { ThemeToggle } from "./theme";
 
@@ -205,8 +205,8 @@ export function Sidebar() {
     <>
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-bg/90 px-4 py-3 backdrop-blur lg:hidden">
         <Link href="/" className="flex items-center gap-2 font-semibold">
-          <Clapperboard className="h-5 w-5 text-brand" />
-          Shorts Flow
+          <LogoMark className="h-7 w-7" />
+          Maqass
         </Link>
         <div className="flex items-center gap-2">
           <button
@@ -242,9 +242,12 @@ export function Sidebar() {
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="hidden items-center gap-2 border-b border-line px-4 py-4 lg:flex">
-          <Clapperboard className="h-5 w-5 text-brand" />
-          <span className="font-semibold tracking-tight">Shorts Flow</span>
+        <div className="hidden items-center gap-2.5 border-b border-line px-4 py-3 lg:flex">
+          <LogoMark className="h-8 w-8 shrink-0" />
+          <div className="min-w-0">
+            <p className="font-semibold leading-tight tracking-tight">Maqass</p>
+            <p className="truncate text-[11px] leading-tight text-muted">Long videos, cut short</p>
+          </div>
         </div>
         <div className="hidden px-3 pt-3 lg:block">{searchButton}</div>
         {navigation}

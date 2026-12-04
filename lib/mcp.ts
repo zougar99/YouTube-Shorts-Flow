@@ -1,4 +1,5 @@
 import { env } from "./env";
+import { APP_NAME, APP_VERSION } from "./version";
 import { fetchAnalytics, fetchChannelSummary, fetchUploads } from "./youtube";
 import { getTools } from "./tools";
 import { getSettings, listIdeas, listPlans } from "./store";
@@ -7,7 +8,7 @@ import type { ClipPlan, VideoSummary } from "./types";
 
 /**
  * Model Context Protocol server (Streamable HTTP, JSON-RPC 2.0) exposing the
- * read-only state of Shorts Flow to coding agents such as Claude Code, Codex
+ * read-only state of Maqass to coding agents such as Claude Code, Codex
  * or OpenCode. Only safe operations are exposed: no publishing, no uploads,
  * no file writes.
  */
@@ -218,9 +219,9 @@ export async function handleMcpMessage(message: JsonRpcRequest): Promise<JsonRpc
           ? String(params.protocolVersion)
           : MCP_PROTOCOL_VERSION,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "shorts-flow", version: "0.4.0" },
+        serverInfo: { name: APP_NAME, version: APP_VERSION },
         instructions:
-          "Read-only access to a YouTube channel, its analytics and the Shorts pipeline of Shorts Flow.",
+          "Read-only access to a YouTube channel, its analytics and the Shorts pipeline of Maqass.",
       });
     case "notifications/initialized":
     case "notifications/cancelled":

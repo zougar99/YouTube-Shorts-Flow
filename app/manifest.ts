@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 /** Web app manifest: the dashboard can be installed on a phone or desktop. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Shorts Flow",
-    short_name: "Shorts Flow",
+    name: "Maqass",
+    short_name: "Maqass",
     description:
       "Turn your long-form videos into YouTube Shorts: clip, caption, schedule and publish.",
     start_url: "/",
@@ -16,6 +16,7 @@ export default function manifest(): MetadataRoute.Manifest {
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },
     ],
   };

@@ -1,10 +1,12 @@
 "use client";
 
 import {
+  Download,
   Lightbulb,
   Loader2,
   Play,
   Plus,
+  Search,
   Sparkles,
   Trash2,
   X,
@@ -16,6 +18,7 @@ import {
   IDEA_IMPACTS,
   IDEA_STATUSES,
   ideaPrompt,
+  ideasToMarkdown,
 } from "@/lib/ideas";
 import type {
   BacklogItem,
@@ -39,6 +42,9 @@ const IMPACT_TONES: Record<IdeaImpact, Tone> = {
   low: "neutral",
 };
 
+const IMPACT_RANK: Record<IdeaImpact, number> = { high: 3, medium: 2, low: 1 };
+const EFFORT_RANK: Record<BacklogItem["effort"], number> = { S: 1, M: 2, L: 3 };
+
 function categoryLabel(id: IdeaCategory): string {
   return IDEA_CATEGORIES.find((category) => category.id === id)?.label ?? id;
 }
@@ -52,6 +58,9 @@ export function IdeasBoard({ initialIdeas, backlog, aiConfigured }: IdeasBoardPr
   const [filter, setFilter] = useState<"all" | IdeaStatus>("all");
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState<"all" | IdeaCategory>("all");
+  const [showShipped, setShowShipped] = useState(false);
 
   const call = async <T,>(key: string, url: string, init: RequestInit): Promise<T> => {
     setBusy(key);
@@ -190,6 +199,40 @@ export function IdeasBoard({ initialIdeas, backlog, aiConfigured }: IdeasBoardPr
     return result;
   }, [ideas]);
 
+  /** Open suggestions first (best impact, smallest effort), then what is already in the app. */
+  const suggestions = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return backlog
+      .filter((item) => showShipped || !item.shipped)
+      .filter((item) => categoryFilter === "all" || item.category === categoryFilter)
+      .filter(
+        (item) =>
+          !needle ||
+          `${item.title} ${item.description} ${item.keywords.join(" ")}`.toLowerCase().includes(needle),
+      )
+      .sort(
+        (a, b) =>
+          Number(Boolean(a.shipped)) - Number(Boolean(b.shipped)) ||
+          IMPACT_RANK[b.impact] - IMPACT_RANK[a.impact] ||
+          EFFORT_RANK[a.effort] - EFFORT_RANK[b.effort] ||
+          a.title.localeCompare(b.title),
+      );
+  }, [backlog, query, categoryFilter, showShipped]);
+  const shippedCount = useMemo(() => backlog.filter((item) => item.shipped).length, [backlog]);
+
+  const exportIdeas = () => {
+    const today = new Date().toISOString();
+    const blob = new Blob([ideasToMarkdown(ideas, today)], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `maqass-ideas-${today.slice(0, 10)}.md`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
   const visible = filter === "all" ? ideas : ideas.filter((idea) => idea.status === filter);
   const addedBacklog = new Set(
     ideas.map((idea) => idea.backlogId).filter((id): id is string => Boolean(id)),
@@ -288,21 +331,32 @@ export function IdeasBoard({ initialIdeas, backlog, aiConfigured }: IdeasBoardPr
             title="My ideas"
             description="Mix an idea with the suggestions, keep what you like, then start it in the Dev Agent."
             action={
-              pendingMix > 0 ? (
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => void mixAll()}
-                  disabled={busy !== null}
+                  onClick={exportIdeas}
+                  disabled={ideas.length === 0}
                   className={buttonStyles.small}
                 >
-                  {busy === "mix-all" ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Sparkles className="h-3.5 w-3.5" />
-                  )}
-                  Mix all ({pendingMix})
+                  <Download className="h-3.5 w-3.5" />
+                  Export
                 </button>
-              ) : null
+                {pendingMix > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => void mixAll()}
+                    disabled={busy !== null}
+                    className={buttonStyles.small}
+                  >
+                    {busy === "mix-all" ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Sparkles className="h-3.5 w-3.5" />
+                    )}
+                    Mix all ({pendingMix})
+                  </button>
+                ) : null}
+              </div>
             }
           />
 
@@ -455,24 +509,72 @@ export function IdeasBoard({ initialIdeas, backlog, aiConfigured }: IdeasBoardPr
         <Card>
           <CardHeader
             title="Suggestions"
-            description="Ideas that come with the app. Add the ones you like, then mix them with yours."
+            description={`${backlog.length - shippedCount} ideas that come with the app and are not built yet. Add the ones you like, then mix them with yours.`}
           />
+          <div className="space-y-2.5 border-b border-line px-4 py-3">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search suggestions…"
+                aria-label="Search suggestions"
+                className={`${inputStyles} pl-8`}
+              />
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {(["all", ...IDEA_CATEGORIES.map((item) => item.id)] as const).map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setCategoryFilter(id)}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                    categoryFilter === id
+                      ? "border-brand bg-brand/10 text-brand-soft"
+                      : "border-line text-muted hover:text-fg"
+                  }`}
+                >
+                  {id === "all" ? "All" : categoryLabel(id)}
+                </button>
+              ))}
+            </div>
+            {shippedCount > 0 ? (
+              <label className="flex items-center gap-2 text-xs text-muted">
+                <input
+                  type="checkbox"
+                  checked={showShipped}
+                  onChange={(event) => setShowShipped(event.target.checked)}
+                  className="h-3.5 w-3.5 accent-brand"
+                />
+                Show the {shippedCount} that are already in the app
+              </label>
+            ) : null}
+          </div>
+          {suggestions.length === 0 ? (
+            <p className="px-4 py-6 text-center text-sm text-muted">
+              No suggestion matches this search.
+            </p>
+          ) : null}
           <ul className="divide-y divide-line">
-            {backlog.map((item) => {
+            {suggestions.map((item) => {
               const added = addedBacklog.has(item.id);
               return (
-                <li key={item.id} className="px-4 py-3">
+                <li key={item.id} className={`px-4 py-3 ${item.shipped ? "opacity-75" : ""}`}>
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-sm font-medium text-fg">{item.title}</p>
-                    <button
-                      type="button"
-                      onClick={() => void addFromBacklog(item)}
-                      disabled={added || busy !== null}
-                      className={buttonStyles.small}
-                    >
-                      {added ? "Added" : <Plus className="h-3.5 w-3.5" />}
-                      {added ? null : "Add"}
-                    </button>
+                    {item.shipped ? (
+                      <Badge tone="ok">In the app</Badge>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => void addFromBacklog(item)}
+                        disabled={added || busy !== null}
+                        className={buttonStyles.small}
+                      >
+                        {added ? "Added" : <Plus className="h-3.5 w-3.5" />}
+                        {added ? null : "Add"}
+                      </button>
+                    )}
                   </div>
                   <p className="mt-1 text-xs text-muted">{item.description}</p>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">

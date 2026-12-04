@@ -7,6 +7,9 @@ import type { IdeaMix } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
+/** The model is only shown the suggestions that are not in the app yet. */
+const OPEN_BACKLOG = BACKLOG.filter((item) => !item.shipped);
+
 type Context = { params: Promise<{ id: string }> };
 
 /**
@@ -27,7 +30,7 @@ export async function POST(_request: NextRequest, context: Context) {
   if (connection) {
     try {
       assertAiRateLimit("idea-mix");
-      const proposals = await mixIdeaWithAi(connection, idea, BACKLOG);
+      const proposals = await mixIdeaWithAi(connection, idea, OPEN_BACKLOG);
       if (proposals.length > 0) {
         mixes = proposals.map((proposal, index) => ({
           id: `ai:${Date.now()}-${index}`,

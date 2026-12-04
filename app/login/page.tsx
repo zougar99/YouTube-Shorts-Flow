@@ -1,8 +1,9 @@
 "use client";
 
-import { Clapperboard, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, Suspense, useState } from "react";
+import { LogoMark } from "@/components/Logo";
 
 function LoginForm() {
   const router = useRouter();
@@ -42,9 +43,9 @@ function LoginForm() {
       onSubmit={submit}
       className="w-full max-w-sm rounded-xl border border-line bg-surface/60 p-6"
     >
-      <div className="mb-6 flex items-center gap-2">
-        <Clapperboard className="h-5 w-5 text-danger" />
-        <span className="font-semibold">Shorts Flow</span>
+      <div className="mb-6 flex items-center gap-2.5">
+        <LogoMark className="h-8 w-8" />
+        <span className="font-semibold tracking-tight">Maqass</span>
       </div>
       <h1 className="text-lg font-semibold">Sign in</h1>
       <p className="mt-1 text-sm text-muted">Enter the app password configured in APP_PASSWORD.</p>

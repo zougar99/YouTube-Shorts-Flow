@@ -1,6 +1,6 @@
 # Architecture
 
-Shorts Flow is a **single-process, self-hosted** Next.js application. It turns moments of your
+Maqass is a **single-process, self-hosted** Next.js application. It turns moments of your
 own long-form videos into vertical YouTube Shorts: it downloads the source, cuts a 9:16 clip,
 optionally burns a caption, and uploads it through the official YouTube Data API.
 
@@ -12,7 +12,7 @@ optionally burns a caption, and uploads it through the official YouTube Data API
 │  /  /channel  /studio  /queue         /api/status  /api/plans  /api/settings │
 │  /calendar  /analytics  /settings     /api/plans/[id]/run  /api/scheduler/run│
 │  /ai  /dev  /ideas                    /api/ai/*  /api/agent  /api/mcp        │
-│                                       /api/ideas/*  /api/backup              │
+│                                       /api/ideas/*  /api/backup  /api/health │
 │                                                                              │
 │  instrumentation.ts ──► scheduler.ts ──► pipeline.ts ──► tools.ts            │
 │        (server boot)     (1 min tick)    (jobs)     (yt-dlp, ffmpeg, libass) │
@@ -144,15 +144,18 @@ uses a deterministic sample curve.
 
 `lib/ideas.ts` is pure and shared by the server and the browser:
 
-* `BACKLOG` – the suggestions shipped with the app (category, effort, impact, keywords);
+* `BACKLOG` – the suggestions shipped with the app (category, effort, impact, keywords, and
+  `shipped` for the ones that are already implemented);
 * `matchBacklog()` – ranks the suggestions for an idea (keyword hits count double, shared words
   once, a small bonus for the category; weak matches are dropped and the list is completed with
-  the best items of the same category);
+  the best items of the same category); suggestions that are already in the app are never offered;
 * `mixIdeaLocally()` – the mixer used when no LLM is connected, or when the model fails;
+* `ideasToMarkdown()` – the export of the user's ideas (Markdown, grouped by status);
 * `ideaPrompt()` – turns an idea and its mixes into a task for the Dev Agent (`/dev?prompt=…`).
 
 `POST /api/ideas/[id]/mix` calls `mixIdeaWithAi()` when a provider is active and falls back to
-the local matcher otherwise; the response says which one was used (`mode`).
+the local matcher otherwise; the response says which one was used (`mode`). The model only
+receives the suggestions that are not implemented yet.
 
 ## Backup
 
@@ -160,6 +163,19 @@ the local matcher otherwise; the response says which one was used (`mode`).
 `POST /api/backup` validates every item (a plan without a rights confirmation, with a reversed
 range or an unknown status is skipped; a plan that was running is restored as `approved`) and
 upserts plans and ideas by id. Tokens and AI keys are never read.
+
+## Health check
+
+`GET /api/health` answers `{ ok, app, version, mode, uptimeSec, time }`. It is the only API
+route that stays public when `APP_PASSWORD` is set (it returns no secret), so an uptime monitor
+or a container health check can call it without a session.
+
+## Branding
+
+The mark is a pair of scissors whose blades form a play triangle. It is drawn once per
+context: `components/Logo.tsx` (interface), `app/icon.svg` (favicon), `public/logo.svg`
+(lockup with the wordmark as outlines, light / dark aware) and the PNG icons in `public/`
+(192, 512, maskable, Apple touch). `public/og.png` is the social card.
 
 ## Dev agent and MCP
 

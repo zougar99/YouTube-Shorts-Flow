@@ -1,6 +1,6 @@
 # Feature ideas
 
-A prioritized backlog for Shorts Flow. Effort: **S** (a day), **M** (a few days), **L** (weeks).
+A prioritized backlog for Maqass. Effort: **S** (a day), **M** (a few days), **L** (weeks).
 Impact is about growth of the channel, not about code size.
 
 ## Shipped in v0.2
@@ -39,6 +39,18 @@ gap, optional password protection.
 * **Backup and restore** — export plans, ideas and settings as JSON (`GET /api/backup`), restore
   by merge (`POST /api/backup`); secrets are never exported.
 * **Installable app** — web app manifest and icons: the dashboard can be installed on a phone.
+
+## Shipped in v0.5
+
+* **Name, logo and icon** — the app is now **Maqass** (مقص, "scissors"): a pair of scissors whose
+  blades form a play triangle, as favicon, app icons (192, 512, maskable, Apple touch), a lockup
+  with the wordmark and a social card.
+* **More suggestions** — 21 new suggestions, on top of the health check (48 in total, 43 still
+  open); the Suggestions
+  column has a search box, a filter by category and hides what is already in the app, and the
+  mixer never proposes a shipped suggestion.
+* **Markdown export** — the Ideas page exports your ideas as a `.md` file, grouped by status.
+* **Health check** — `GET /api/health` for uptime monitors and container health checks.
 
 ## Recommended next (in this order)
 
@@ -88,6 +100,32 @@ Scrub the rendered clip, pick a frame, overlay the title, upload with `thumbnail
 | Content ID pre-check | Flag music-heavy segments before publishing. | M |
 | Localization | French, Arabic (RTL) and English UI. | M |
 | A/B titles | Change the title of a published Short after a few hours and keep the variant with better velocity. | M |
+
+## Added to the backlog in v0.5
+
+| Idea | What | Effort | Impact |
+| --- | --- | --- | --- |
+| Smart vertical crop | Follow the speaker with a light face detector instead of a fixed center crop. | L | high |
+| Local speech-to-text | Transcribe with a local Whisper model when the video has no caption track. | L | high |
+| Most-replayed highlights | Use the "most replayed" heatmap of the long video to propose clips. | M | high |
+| Watch for new uploads | Poll the channel or a folder and create drafts for every new long video. | M | high |
+| Hook score | Rate the first three seconds of a clip and warn when the opening is weak. | S | high |
+| Clip preview player | Scrub the range in the Studio with the framing and the caption style applied. | M | medium |
+| Safe-zone check | Warn when captions fall under the Shorts interface. | S | medium |
+| Dead-air trimming | Remove pauses and filler words inside the selected range. | M | medium |
+| Seamless loop ending | End on a pause and fade into the first frames. | M | medium |
+| Series and playlists | Group Shorts with a title prefix, a playlist and an ordered plan. | M | medium |
+| Description and hashtag templates | Reusable templates with variables. | S | medium |
+| Bulk queue actions | Approve, reschedule, retry or delete several plans at once. | S | medium |
+| Bulk plan import (CSV) | Create drafts from a spreadsheet, one row per clip. | S | medium |
+| Drag and drop calendar | Move a Short to another day by dragging it. | M | medium |
+| Import from Google Drive | Pick a source video from Drive. | M | medium |
+| Multiple channels | Several channels, each with its own queue and schedule. | L | medium |
+| AI usage budget | Daily cap per provider with a usage log. | S | medium |
+| Prompt library | Save and reuse your own prompts in the AI Studio. | S | medium |
+| Scoped API tokens | Create and revoke tokens with read-only or read-write scopes. | M | medium |
+| Undo and trash | Deleted plans and ideas can be restored. | S | medium |
+| Watermark and end card | Channel logo in a corner and a "watch the full video" end card. | S | low |
 
 ## Ideas that need care
 

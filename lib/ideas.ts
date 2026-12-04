@@ -90,6 +90,7 @@ export const BACKLOG: BacklogItem[] = [
     category: "content",
     effort: "S",
     impact: "medium",
+    shipped: true,
     keywords: ["caption", "subtitle", "font", "color", "colour", "style", "word", "text"],
   },
   {
@@ -213,6 +214,7 @@ export const BACKLOG: BacklogItem[] = [
     category: "workflow",
     effort: "M",
     impact: "medium",
+    shipped: true,
     keywords: ["mobile", "phone", "pwa", "app", "install", "android", "ios"],
   },
   {
@@ -231,6 +233,7 @@ export const BACKLOG: BacklogItem[] = [
     category: "dev",
     effort: "M",
     impact: "medium",
+    shipped: true,
     keywords: ["backup", "restore", "export", "import", "data", "storage", "save"],
   },
   {
@@ -249,6 +252,7 @@ export const BACKLOG: BacklogItem[] = [
     category: "workflow",
     effort: "S",
     impact: "medium",
+    shipped: true,
     keywords: ["duplicate", "overlap", "same", "already", "warn", "clip", "repeat"],
   },
   {
@@ -278,6 +282,226 @@ export const BACKLOG: BacklogItem[] = [
     effort: "M",
     impact: "medium",
     keywords: ["a/b", "test", "title", "variant", "experiment", "velocity", "change"],
+  },
+  {
+    id: "smart-crop",
+    title: "Smart vertical crop",
+    description:
+      "Keep the speaker in frame when a 16:9 video becomes 9:16: follow the face with a light detector instead of a fixed center crop.",
+    category: "content",
+    effort: "L",
+    impact: "high",
+    keywords: ["crop", "vertical", "face", "speaker", "framing", "portrait", "9:16", "track"],
+  },
+  {
+    id: "local-transcription",
+    title: "Local speech-to-text",
+    description:
+      "Transcribe the source with a local Whisper model when the video has no caption track, so word-level captions and the AI always have words to work with.",
+    category: "ai",
+    effort: "L",
+    impact: "high",
+    keywords: ["whisper", "transcribe", "transcription", "speech", "stt", "audio", "words"],
+  },
+  {
+    id: "most-replayed",
+    title: "Most-replayed highlights",
+    description:
+      "Use the “most replayed” heatmap of the long video, not only its average curve, to propose the moments viewers watch again.",
+    category: "analytics",
+    effort: "M",
+    impact: "high",
+    keywords: ["replayed", "heatmap", "moment", "highlight", "audience", "rewatch", "segment"],
+  },
+  {
+    id: "source-watcher",
+    title: "Watch for new uploads",
+    description:
+      "Poll the channel (or a folder on disk) and create draft plans for every new long video, with the best moments already suggested.",
+    category: "workflow",
+    effort: "M",
+    impact: "high",
+    keywords: ["watch", "upload", "poll", "folder", "automatic", "draft", "rss", "detect"],
+  },
+  {
+    id: "hook-score",
+    title: "Hook score",
+    description:
+      "Rate the first three seconds of a clip (speech density, a question or a number, a clean cut) and warn before rendering when the opening is weak.",
+    category: "content",
+    effort: "S",
+    impact: "high",
+    keywords: ["hook", "score", "first", "seconds", "opening", "rate", "weak"],
+  },
+  {
+    id: "clip-preview",
+    title: "Clip preview player",
+    description:
+      "Scrub the selected range with a mini player in the Studio, with the 9:16 framing and the caption style applied, before spending time on a render.",
+    category: "content",
+    effort: "M",
+    impact: "medium",
+    keywords: ["preview", "player", "scrub", "studio", "before", "range", "frame"],
+  },
+  {
+    id: "safe-zone",
+    title: "Safe-zone check",
+    description:
+      "Warn when captions or key content fall under the Shorts interface (bottom fifth, buttons on the right) and suggest a safer caption position.",
+    category: "content",
+    effort: "S",
+    impact: "medium",
+    keywords: ["safe", "zone", "overlay", "interface", "buttons", "position", "hidden"],
+  },
+  {
+    id: "dead-air",
+    title: "Dead-air trimming",
+    description:
+      "Remove pauses and filler words inside the selected range so the Short keeps moving, with a preview of the tightened cut.",
+    category: "content",
+    effort: "M",
+    impact: "medium",
+    keywords: ["silence", "pause", "filler", "trim", "dead", "air", "tight", "uhm"],
+  },
+  {
+    id: "seamless-loop",
+    title: "Seamless loop ending",
+    description:
+      "End the clip on a pause and fade the last frames into the first ones, so the Short loops without a visible restart.",
+    category: "content",
+    effort: "M",
+    impact: "medium",
+    keywords: ["loop", "ending", "end", "fade", "restart", "seamless", "transition"],
+  },
+  {
+    id: "series",
+    title: "Series and playlists",
+    description:
+      "Group Shorts into a series with a shared title prefix, a YouTube playlist and an ordered publishing plan.",
+    category: "workflow",
+    effort: "M",
+    impact: "medium",
+    keywords: ["series", "playlist", "group", "episode", "prefix", "order", "collection"],
+  },
+  {
+    id: "description-templates",
+    title: "Description and hashtag templates",
+    description:
+      "Reusable templates with variables ({title}, {video_url}, {hashtags}) for descriptions and tags, per series or for the whole channel.",
+    category: "content",
+    effort: "S",
+    impact: "medium",
+    keywords: ["description", "hashtag", "template", "tags", "variable", "reuse"],
+  },
+  {
+    id: "bulk-actions",
+    title: "Bulk queue actions",
+    description: "Select several plans to approve, reschedule, retry or delete at once.",
+    category: "workflow",
+    effort: "S",
+    impact: "medium",
+    keywords: ["bulk", "select", "multiple", "batch", "approve", "reschedule", "many"],
+  },
+  {
+    id: "csv-import",
+    title: "Bulk plan import (CSV)",
+    description:
+      "Create draft plans from a spreadsheet: one row per clip with the video, start, end, title and date.",
+    category: "workflow",
+    effort: "S",
+    impact: "medium",
+    keywords: ["csv", "spreadsheet", "import", "rows", "excel", "table"],
+  },
+  {
+    id: "calendar-drag",
+    title: "Drag and drop calendar",
+    description:
+      "Move a Short to another day or slot by dragging it, with the daily limit and the posting hours respected.",
+    category: "workflow",
+    effort: "M",
+    impact: "medium",
+    keywords: ["drag", "drop", "calendar", "move", "reschedule", "slot"],
+  },
+  {
+    id: "drive-import",
+    title: "Import from Google Drive",
+    description:
+      "Pick a source video from Google Drive instead of a local path or a YouTube link.",
+    category: "workflow",
+    effort: "M",
+    impact: "medium",
+    keywords: ["drive", "google", "import", "source", "cloud", "file"],
+  },
+  {
+    id: "multi-channel",
+    title: "Multiple channels",
+    description:
+      "Connect several YouTube channels, each with its own queue, schedule and defaults.",
+    category: "workflow",
+    effort: "L",
+    impact: "medium",
+    keywords: ["multiple", "second", "workspace", "switch", "accounts", "several", "brand"],
+  },
+  {
+    id: "ai-budget",
+    title: "AI usage budget",
+    description:
+      "A daily cap on requests or tokens per provider, with a small usage log, so a busy week cannot run up a surprise bill.",
+    category: "ai",
+    effort: "S",
+    impact: "medium",
+    keywords: ["budget", "cost", "tokens", "usage", "limit", "quota", "bill", "spend"],
+  },
+  {
+    id: "prompt-library",
+    title: "Prompt library",
+    description:
+      "Save your own prompts for titles, hooks and clip ideas, and reuse them in the AI Studio.",
+    category: "ai",
+    effort: "S",
+    impact: "medium",
+    keywords: ["prompt", "library", "custom", "save", "reuse", "preset", "instructions"],
+  },
+  {
+    id: "scoped-tokens",
+    title: "Scoped API tokens",
+    description:
+      "Create and revoke tokens for scripts and MCP clients, with read-only or read-write scopes, instead of one shared secret.",
+    category: "dev",
+    effort: "M",
+    impact: "medium",
+    keywords: ["token", "api key", "scope", "revoke", "script", "security", "access"],
+  },
+  {
+    id: "undo-trash",
+    title: "Undo and trash",
+    description:
+      "Deleting a plan or an idea moves it to a trash for a while, with a one-click restore.",
+    category: "workflow",
+    effort: "S",
+    impact: "medium",
+    keywords: ["undo", "trash", "restore", "delete", "recover", "accident", "mistake"],
+  },
+  {
+    id: "watermark",
+    title: "Watermark and end card",
+    description:
+      "Overlay the channel logo in a corner and a short “watch the full video” end card on the last two seconds.",
+    category: "content",
+    effort: "S",
+    impact: "low",
+    keywords: ["watermark", "logo", "branding", "end card", "overlay", "subscribe", "corner"],
+  },
+  {
+    id: "health-check",
+    title: "Health check endpoint",
+    description:
+      "GET /api/health for uptime monitors and container health checks: the app answers with its version and its mode, without any secret.",
+    category: "dev",
+    effort: "S",
+    impact: "low",
+    keywords: ["health", "uptime", "monitor", "status", "ping", "container"],
+    shipped: true,
   },
 ];
 
@@ -336,7 +560,8 @@ const EFFORT_RANK: Record<BacklogItem["effort"], number> = { S: 1, M: 2, L: 3 };
  * Backlog items related to an idea: keyword hits count double, shared words
  * once, and the category adds a small bonus. When fewer than `limit` items are
  * related enough, the list is completed with the best items of the same
- * category (score 0).
+ * category (score 0). Suggestions that are already in the app are never
+ * offered.
  */
 export function matchBacklog(
   idea: { title: string; notes?: string; category?: IdeaCategory },
@@ -345,7 +570,8 @@ export function matchBacklog(
 ): BacklogMatch[] {
   const wanted = Math.max(1, limit);
   const words = new Set(tokenize(`${idea.title} ${idea.notes ?? ""}`));
-  const result = backlog
+  const open = backlog.filter((item) => !item.shipped);
+  const result = open
     .map((item) => {
       const keywordHits = item.keywords.filter((keyword) => keywordHit(keyword.toLowerCase(), words))
         .length;
@@ -361,7 +587,7 @@ export function matchBacklog(
 
   if (result.length < wanted && idea.category && idea.category !== "other") {
     const used = new Set(result.map((match) => match.item.id));
-    const filler = backlog
+    const filler = open
       .filter((item) => item.category === idea.category && !used.has(item.id))
       .sort(
         (a, b) =>
@@ -400,10 +626,33 @@ export function backlogItem(id: string): BacklogItem | undefined {
   return BACKLOG.find((item) => item.id === id);
 }
 
+/** All the ideas as a Markdown document, grouped by status. */
+export function ideasToMarkdown(ideas: Idea[], exportedAt: string): string {
+  const lines = ["# Maqass ideas", "", `_Exported ${exportedAt.slice(0, 10)}_`, ""];
+  for (const status of IDEA_STATUSES) {
+    const group = ideas.filter((idea) => idea.status === status.id);
+    if (group.length === 0) continue;
+    lines.push(`## ${status.label} (${group.length})`, "");
+    for (const idea of group) {
+      const category = IDEA_CATEGORIES.find((item) => item.id === idea.category)?.label ?? idea.category;
+      lines.push(`### ${idea.title}`, "", `- Category: ${category}`, `- Impact: ${idea.impact}`, "");
+      if (idea.notes.trim()) lines.push(idea.notes.trim(), "");
+      if (idea.mixes.length > 0) {
+        lines.push("Mixed with:", "");
+        for (const mix of idea.mixes) {
+          lines.push(`- ${mix.title}${mix.rationale ? `: ${mix.rationale}` : ""} (${mix.source === "ai" ? "AI" : "suggestion"})`);
+        }
+        lines.push("");
+      }
+    }
+  }
+  return lines.join("\n").trimEnd() + "\n";
+}
+
 /** Prompt that turns an idea into a task for the Dev Agent. */
 export function ideaPrompt(idea: Pick<Idea, "title" | "notes" | "category" | "impact" | "mixes">): string {
   const lines = [
-    "Implement this idea in the Shorts Flow repository (Next.js 16 App Router, TypeScript, Tailwind CSS, file-based store in .data).",
+    "Implement this idea in the Maqass repository (Next.js 16 App Router, TypeScript, Tailwind CSS, file-based store in .data).",
     "",
     `Idea: ${idea.title}`,
     `Category: ${idea.category} · Impact: ${idea.impact}`,
